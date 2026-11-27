@@ -1,27 +1,33 @@
+"""X11 window detection using python-xlib."""
+
 import os
-from typing import Optional
+from typing import Any, Optional
 
 from PySide6.QtCore import QSocketNotifier
+from PySide6.QtCore import QObject
 from Xlib import X, display
 from Xlib.error import BadWindow, XError
 
 from src.BackgroundDetection.Detection import Detection, WindowInfo
+from src.Configuration.DataTypes.Window import Window
 
 
 class X11Detection(Detection):
-    """Focus detection via _NET_ACTIVE_WINDOW property changes on the X11 root window."""
+    """Focus detection via ``_NET_ACTIVE_WINDOW`` property changes on the X11 root window."""
 
-    def __init__(self, windows=None, parent=None):
+    def __init__(self, windows: Optional[list[Window]] = None, parent: Optional[QObject] = None) -> None:
+        """Create the detector (not hooked until ``start``)."""
         super().__init__(windows, parent)
         self._display: Optional[display.Display] = None
-        self._root = None
+        self._root: Any = None
         self._notifier: Optional[QSocketNotifier] = None
-        self._watched = None
-        self._atom_active = None
-        self._atom_name = None
-        self._atom_name_legacy = None
+        self._watched: Any = None
+        self._atom_active: int = 0
+        self._atom_name: int = 0
+        self._atom_name_legacy: int = 0
 
     def hook(self) -> None:
+        """Open the X connection, watch root property changes and feed events to Qt."""
         self._display = display.Display()
         self._root = self._display.screen().root
         self._atom_active = self._display.intern_atom("_NET_ACTIVE_WINDOW")
@@ -36,6 +42,7 @@ class X11Detection(Detection):
         self._notifier.activated.connect(self._drain)
 
     def unhook(self) -> None:
+        """Stop the socket notifier and close the X connection."""
         if self._notifier:
             self._notifier.setEnabled(False)
             self._notifier.deleteLater()
@@ -47,6 +54,7 @@ class X11Detection(Detection):
         self._watched = None
 
     def queryFocusedWindow(self) -> Optional[WindowInfo]:
+        """Return the focused window via the live connection or a temporary one."""
         if self._display is None:
             tmp = display.Display()
             try:
@@ -55,8 +63,8 @@ class X11Detection(Detection):
                 tmp.close()
         return self._read(self._display, self._root)
 
-    # --- internals ---
     def _drain(self) -> None:
+        """Process pending X events and report focus/title changes."""
         changed = False
         while self._display.pending_events():
             ev = self._display.next_event()
@@ -70,11 +78,13 @@ class X11Detection(Detection):
         if changed:
             self._onWindowEvent(self._read(self._display, self._root))
 
-    def _activeId(self, d, root) -> int:
+    def _activeId(self, d: display.Display, root: Any) -> int:
+        """Return the ``_NET_ACTIVE_WINDOW`` id, or 0 if none."""
         prop = root.get_full_property(d.intern_atom("_NET_ACTIVE_WINDOW"), X.AnyPropertyType)
         return int(prop.value[0]) if prop and len(prop.value) else 0
 
     def _watchActive(self) -> None:
+        """Move the property-change watch to the newly active window."""
         try:
             if self._watched is not None:
                 self._watched.change_attributes(event_mask=0)
@@ -91,7 +101,8 @@ class X11Detection(Detection):
                 pass
         self._display.flush()
 
-    def _read(self, d, root) -> Optional[WindowInfo]:
+    def _read(self, d: display.Display, root: Any) -> Optional[WindowInfo]:
+        """Build a WindowInfo for the active window, or None if unavailable."""
         wid = self._activeId(d, root)
         if not wid:
             return None

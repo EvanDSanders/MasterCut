@@ -61,6 +61,10 @@ MasterCut Structure
         > Recording Settings
       - Storage.py
         > Storage settings. 
+      - WindowSetting.py
+        > Window setting Widget
+      - AudioSetting.py
+        > Audio setting Widget 
     - Library/
       > Library of videos for selection of clips. 
       - Library.py

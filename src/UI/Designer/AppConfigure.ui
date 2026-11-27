@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>AppConfigure</class>
+ <widget class="QWidget" name="AppConfigure">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>686</width>
+    <height>405</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Form</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <widget class="QWidget" name="widget" native="true">
+     <layout class="QHBoxLayout" name="horizontalLayout">
+      <item>
+       <widget class="QPushButton" name="BackMenu">
+        <property name="text">
+         <string>Back</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="NewWindowLabel">
+        <property name="text">
+         <string>Add Window</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLineEdit" name="NewWindowPatern">
+        <property name="text">
+         <string>Window String</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="NewWindowClass">
+        <property name="minimumSize">
+         <size>
+          <width>89</width>
+          <height>0</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the matching type for how a window is identfied.&lt;/p&gt;&lt;p&gt;Class: matches the window's class.&lt;/p&gt;&lt;p&gt;Substring: matches if the window contains the input text.&lt;/p&gt;&lt;p&gt;Glob: matches using glob syntax. `&lt;span style=&quot; font-weight:700;&quot;&gt;*&lt;/span&gt;`: any number of chars. `&lt;span style=&quot; font-weight:700;&quot;&gt;?&lt;/span&gt;`: 1 char. `&lt;span style=&quot; font-weight:700;&quot;&gt;[0-9]&lt;/span&gt;`: Ranges.&lt;/p&gt;&lt;p&gt;Regex: standard python Regular Expresion matching.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        </property>
+        <item>
+         <property name="text">
+          <string>Class</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Substring</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Glob</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>RegEx</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="NewWindowAdd">
+        <property name="text">
+         <string>Add</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QWidget" name="widget_2" native="true">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <layout class="QHBoxLayout" name="horizontalLayout_2">
+      <item>
+       <widget class="QListWidget" name="RecentWindows"/>
+      </item>
+      <item>
+       <widget class="WindowSettingsList" name="WindowSettingsList" native="true">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>WindowSettingsList</class>
+   <extends>QWidget</extends>
+   <header>src.UI.Settings.WindowSettingsList</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>
