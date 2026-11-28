@@ -43,6 +43,12 @@ WIDGET_RENAMES: dict[str, dict[str, str]] = {
         "widget_5": "SettingsPanel",
         "widget_9": "SettingsWidget",
         "widget_10": "QuickActions",
+        "pushButton": "BackMenu",
+        "label_2": "LibraryLabel",
+        "label_3": "AppConfigureLabel",
+        "label_4": "SettingsLabel",
+        "label_5": "QuickActionsLabel",
+        "label": "EditorLabel",
         "widget": "Panels",
     },
 }

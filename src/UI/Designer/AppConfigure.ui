@@ -18,13 +18,6 @@
     <widget class="QWidget" name="widget" native="true">
      <layout class="QHBoxLayout" name="horizontalLayout">
       <item>
-       <widget class="QPushButton" name="BackMenu">
-        <property name="text">
-         <string>Back</string>
-        </property>
-       </widget>
-      </item>
-      <item>
        <widget class="QLabel" name="NewWindowLabel">
         <property name="text">
          <string>Add Window</string>

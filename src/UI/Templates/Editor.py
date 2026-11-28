@@ -40,11 +40,6 @@ class Ui_Editor(object):
         self.verticalLayout_2 = QVBoxLayout(self.widget_2)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
         self.verticalLayout_2.setSizeConstraint(QLayout.SizeConstraint.SetDefaultConstraint)
-        self.BackMenu = QPushButton(self.widget_2)
-        self.BackMenu.setObjectName(u"BackMenu")
-
-        self.verticalLayout_2.addWidget(self.BackMenu)
-
         self.label = QLabel(self.widget_2)
         self.label.setObjectName(u"label")
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Minimum)
@@ -146,7 +141,6 @@ class Ui_Editor(object):
 
     def retranslateUi(self, Editor):
         Editor.setWindowTitle(QCoreApplication.translate("Editor", u"Form", None))
-        self.BackMenu.setText(QCoreApplication.translate("Editor", u"Back", None))
         self.label.setText(QCoreApplication.translate("Editor", u"Clip Editor", None))
         self.pushButton_2.setText(QCoreApplication.translate("Editor", u"Import", None))
         self.pushButton.setText(QCoreApplication.translate("Editor", u"Export", None))

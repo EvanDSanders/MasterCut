@@ -42,13 +42,6 @@
          </property>
          <layout class="QHBoxLayout" name="horizontalLayout">
           <item>
-           <widget class="QPushButton" name="BackMenu">
-            <property name="text">
-             <string>Back</string>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QPushButton" name="Load">
             <property name="text">
              <string>Load</string>

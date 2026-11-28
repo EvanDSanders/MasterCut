@@ -16,8 +16,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QGridLayout,
-    QHBoxLayout, QLabel, QPushButton, QScrollArea,
-    QSizePolicy, QVBoxLayout, QWidget)
+    QHBoxLayout, QLabel, QScrollArea, QSizePolicy,
+    QVBoxLayout, QWidget)
 
 class Ui_Library(object):
     def setupUi(self, Library):
@@ -30,16 +30,17 @@ class Ui_Library(object):
         self.widget.setObjectName(u"widget")
         self.horizontalLayout = QHBoxLayout(self.widget)
         self.horizontalLayout.setObjectName(u"horizontalLayout")
-        self.BackMenu = QPushButton(self.widget)
-        self.BackMenu.setObjectName(u"BackMenu")
-
-        self.horizontalLayout.addWidget(self.BackMenu)
-
         self.label = QLabel(self.widget)
         self.label.setObjectName(u"label")
         self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.horizontalLayout.addWidget(self.label)
+
+        self.App = QComboBox(self.widget)
+        self.App.addItem("")
+        self.App.setObjectName(u"App")
+
+        self.horizontalLayout.addWidget(self.App)
 
         self.comboBox = QComboBox(self.widget)
         self.comboBox.addItem("")
@@ -79,8 +80,9 @@ class Ui_Library(object):
 
     def retranslateUi(self, Library):
         Library.setWindowTitle(QCoreApplication.translate("Library", u"Form", None))
-        self.BackMenu.setText(QCoreApplication.translate("Library", u"Back", None))
         self.label.setText(QCoreApplication.translate("Library", u"Clip Library", None))
+        self.App.setItemText(0, QCoreApplication.translate("Library", u"All Apps", None))
+
         self.comboBox.setItemText(0, QCoreApplication.translate("Library", u"Time", None))
         self.comboBox.setItemText(1, QCoreApplication.translate("Library", u"Name", None))
         self.comboBox.setItemText(2, QCoreApplication.translate("Library", u"Size", None))

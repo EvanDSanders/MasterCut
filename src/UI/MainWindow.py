@@ -4,7 +4,7 @@ from typing import Optional
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QApplication, QMainWindow, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QWidget
 
 from src.BackgroundDetection.Detection import Detection
 from src.Configuration.Config import Config
@@ -15,7 +15,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     """Main window built from the Designer template.
 
     At home all four panels show but are not interactive; clicking one expands it
-    to fill the window. Its ``BackMenu`` button or ``Esc`` returns home.
+    to fill the window, without its title label. The top bar ``BackMenu`` button
+    or ``Esc`` dismisses it and returns home.
     """
 
     def __init__(self, detection: Optional[Detection] = None, parent: Optional[QWidget] = None) -> None:
@@ -30,17 +31,18 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.setupUi(self)
         self._detection: Optional[Detection] = detection
         self._expanded: Optional[QWidget] = None
-        self._panels: list[tuple[QWidget, QWidget]] = [
-            (self.EditorPanel, self.EditorWidget),
-            (self.LibraryPanel, self.LibraryWidget),
-            (self.AppConfigurePanel, self.AppConfigureWidget),
-            (self.SettingsPanel, self.SettingsWidget),
+        self._panels: list[tuple[QWidget, QLabel, QWidget]] = [
+            (self.EditorPanel, self.EditorLabel, self.EditorWidget),
+            (self.LibraryPanel, self.LibraryLabel, self.LibraryWidget),
+            (self.AppConfigurePanel, self.AppConfigureLabel, self.AppConfigureWidget),
+            (self.SettingsPanel, self.SettingsLabel, self.SettingsWidget),
         ]
-        for panel, content in self._panels:
+        for panel, _label, _content in self._panels:
             panel.installEventFilter(self)
-            button: Optional[QPushButton] = getattr(content, "BackMenu", None)
-            if button is not None:
-                button.clicked.connect(self.showHome)
+        policy = self.BackMenu.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        self.BackMenu.setSizePolicy(policy)
+        self.BackMenu.clicked.connect(self.showHome)
         self.ToTray.clicked.connect(self.close)
         self.Exit.clicked.connect(QApplication.quit)
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self).activated.connect(self.showHome)
@@ -66,26 +68,30 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.activateWindow()
 
     def showHome(self) -> None:
-        """Show all panels in the grid and make them non-interactive."""
+        """Show all panels with their labels in the grid and make them non-interactive."""
         self._expanded = None
-        for panel, content in self._panels:
+        for panel, label, content in self._panels:
             panel.show()
+            label.show()
             content.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
             content.clearFocus()
         self.QuickActions.show()
+        self.BackMenu.hide()
 
     def expand(self, panel: QWidget) -> None:
-        """Make ``panel`` fill the window and hide everything else.
+        """Make only the widget inside ``panel`` fill the window; hide everything else.
 
         Args:
             panel: One of the four panel containers.
         """
         self._expanded = panel
-        for other, content in self._panels:
+        for other, label, content in self._panels:
             visible: bool = other is panel
             other.setVisible(visible)
+            label.hide()
             content.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, not visible)
         self.QuickActions.hide()
+        self.BackMenu.show()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Expand a panel when it is clicked at home.
@@ -101,7 +107,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self._expanded is None
             and event.type() == QEvent.Type.MouseButtonPress
             and isinstance(watched, QWidget)
-            and any(watched is panel for panel, _ in self._panels)
+            and any(watched is panel for panel, _label, _content in self._panels)
         ):
             self.expand(watched)
             return True

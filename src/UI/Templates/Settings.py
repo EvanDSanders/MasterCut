@@ -42,11 +42,6 @@ class Ui_Settings(object):
         self.widget_2.setSizePolicy(sizePolicy)
         self.horizontalLayout = QHBoxLayout(self.widget_2)
         self.horizontalLayout.setObjectName(u"horizontalLayout")
-        self.BackMenu = QPushButton(self.widget_2)
-        self.BackMenu.setObjectName(u"BackMenu")
-
-        self.horizontalLayout.addWidget(self.BackMenu)
-
         self.Load = QPushButton(self.widget_2)
         self.Load.setObjectName(u"Load")
 
@@ -77,7 +72,6 @@ class Ui_Settings(object):
 
     def retranslateUi(self, Settings):
         Settings.setWindowTitle(QCoreApplication.translate("Settings", u"Form", None))
-        self.BackMenu.setText(QCoreApplication.translate("Settings", u"Back", None))
         self.Load.setText(QCoreApplication.translate("Settings", u"Load", None))
         self.Save.setText(QCoreApplication.translate("Settings", u"Save", None))
     # retranslateUi

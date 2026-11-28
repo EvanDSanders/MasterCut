@@ -18,13 +18,6 @@
     <widget class="QWidget" name="widget" native="true">
      <layout class="QHBoxLayout" name="horizontalLayout">
       <item>
-       <widget class="QPushButton" name="BackMenu">
-        <property name="text">
-         <string>Back</string>
-        </property>
-       </widget>
-      </item>
-      <item>
        <widget class="QLabel" name="label">
         <property name="text">
          <string>Clip Library</string>
@@ -32,6 +25,15 @@
         <property name="alignment">
          <set>Qt::AlignmentFlag::AlignCenter</set>
         </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="App">
+        <item>
+         <property name="text">
+          <string>All Apps</string>
+         </property>
+        </item>
        </widget>
       </item>
       <item>

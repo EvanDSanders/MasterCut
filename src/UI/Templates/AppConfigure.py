@@ -32,11 +32,6 @@ class Ui_AppConfigure(object):
         self.widget.setObjectName(u"widget")
         self.horizontalLayout = QHBoxLayout(self.widget)
         self.horizontalLayout.setObjectName(u"horizontalLayout")
-        self.BackMenu = QPushButton(self.widget)
-        self.BackMenu.setObjectName(u"BackMenu")
-
-        self.horizontalLayout.addWidget(self.BackMenu)
-
         self.NewWindowLabel = QLabel(self.widget)
         self.NewWindowLabel.setObjectName(u"NewWindowLabel")
 
@@ -100,7 +95,6 @@ class Ui_AppConfigure(object):
 
     def retranslateUi(self, AppConfigure):
         AppConfigure.setWindowTitle(QCoreApplication.translate("AppConfigure", u"Form", None))
-        self.BackMenu.setText(QCoreApplication.translate("AppConfigure", u"Back", None))
         self.NewWindowLabel.setText(QCoreApplication.translate("AppConfigure", u"Add Window", None))
         self.NewWindowPatern.setText(QCoreApplication.translate("AppConfigure", u"Window String", None))
         self.NewWindowClass.setItemText(0, QCoreApplication.translate("AppConfigure", u"Class", None))
