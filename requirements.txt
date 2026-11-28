@@ -2,3 +2,5 @@ PySide6
 pylibobs<33
 pydantic
 python-xlib
+av
+numpy

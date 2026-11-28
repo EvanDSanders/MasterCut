@@ -22,6 +22,7 @@ IMPORT_MODULES: dict[str, str] = {
     "windowsettingslist": "src.UI.Settings.WindowSettingsList",
     "editortrack": "src.UI.Editor.VideoTrack",
     "audiotracklist": "src.UI.Editor.AudioTrack",
+    "audiotracks": "src.UI.Editor.AudioTracks",
     "videoplayer": "src.UI.Editor.VideoPlayer",
 }
 """Lowercase Designer header -> real module path."""

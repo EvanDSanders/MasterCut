@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>854</width>
-    <height>504</height>
+    <width>1106</width>
+    <height>668</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -52,41 +52,74 @@
           </widget>
          </item>
          <item>
-          <widget class="QPushButton" name="pushButton_2">
+          <widget class="QPushButton" name="Import">
            <property name="text">
             <string>Import</string>
            </property>
           </widget>
          </item>
          <item>
-          <widget class="QPushButton" name="pushButton">
+          <widget class="QPushButton" name="Export">
            <property name="text">
             <string>Export</string>
            </property>
           </widget>
          </item>
          <item>
-          <widget class="QPushButton" name="pushButton_3">
+          <widget class="QPushButton" name="Save">
            <property name="text">
             <string>Save</string>
            </property>
           </widget>
          </item>
          <item>
-          <widget class="QPushButton" name="pushButton_4">
+          <widget class="QPushButton" name="SaveNew">
            <property name="text">
             <string>Save New</string>
            </property>
           </widget>
          </item>
          <item>
-          <widget class="QLineEdit" name="lineEdit">
+          <widget class="QLineEdit" name="Name">
+           <property name="toolTip">
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Clip Name&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           </property>
            <property name="text">
             <string>New Clip</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignmentFlag::AlignCenter</set>
            </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="comboBox">
+           <property name="toolTip">
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Clip Format&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           </property>
+           <property name="labelDrawingMode">
+            <enum>QComboBox::LabelDrawingMode::UseStyle</enum>
+           </property>
+           <item>
+            <property name="text">
+             <string>MP4</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>MKV</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>MOV</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>GIF</string>
+            </property>
+           </item>
           </widget>
          </item>
          <item>
@@ -102,23 +135,19 @@
            </property>
           </spacer>
          </item>
+         <item>
+          <widget class="QComboBox" name="PlayBackMode"/>
+         </item>
         </layout>
        </widget>
       </item>
       <item>
-       <widget class="VideoPlayer" name="widget_3" native="true">
+       <widget class="VideoPlayer" name="Player" native="true">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
           <horstretch>10</horstretch>
           <verstretch>0</verstretch>
          </sizepolicy>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">background-color: rgba(170, 170, 255, 100);
-border-radius: 10px;
-color: rgb(170, 170, 255);
-border: 2px solid rgb(170, 170, 255);
-</string>
         </property>
        </widget>
       </item>
@@ -130,25 +159,10 @@ border: 2px solid rgb(170, 170, 255);
      <layout class="QVBoxLayout" name="verticalLayout_3">
       <item>
        <widget class="VideoTrack" name="VideoTrack" native="true">
-        <property name="styleSheet">
-         <string notr="true">background-color: rgba(152, 255, 161, 100);
-border-radius: 10px;
-color: rgb(152, 255, 161);
-border: 2px solid rgb(152, 255, 161);
-
-</string>
-        </property>
        </widget>
       </item>
       <item>
-       <widget class="AudioTrack" name="AudioTracks" native="true">
-        <property name="styleSheet">
-         <string notr="true">background-color: rgba(255, 134, 172, 100);
-border-radius: 10px;
-color: rgb(255, 134, 172);
-border: 2px solid rgb(255, 134, 172);
-</string>
-        </property>
+       <widget class="AudioTracks" name="AudioTracks" native="true">
         <layout class="QVBoxLayout" name="verticalLayout_4"/>
        </widget>
       </item>
@@ -165,9 +179,9 @@ border: 2px solid rgb(255, 134, 172);
    <container>1</container>
   </customwidget>
   <customwidget>
-   <class>AudioTrack</class>
+   <class>AudioTracks</class>
    <extends>QWidget</extends>
-   <header>src.UI.Editor.AudioTrack</header>
+   <header>src.UI.Editor.AudioTracks</header>
    <container>1</container>
   </customwidget>
   <customwidget>
