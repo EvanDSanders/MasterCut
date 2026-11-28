@@ -23,7 +23,6 @@ class Ui_WindowSettingsList(object):
         if not WindowSettingsList.objectName():
             WindowSettingsList.setObjectName(u"WindowSettingsList")
         WindowSettingsList.resize(400, 318)
-        WindowSettingsList.setStyleSheet(u"")
         self.verticalLayout_2 = QVBoxLayout(WindowSettingsList)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
         self.label = QLabel(WindowSettingsList)

@@ -16,8 +16,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLayout,
-    QLineEdit, QPushButton, QSizePolicy, QVBoxLayout,
-    QWidget)
+    QLineEdit, QPushButton, QSizePolicy, QSpacerItem,
+    QVBoxLayout, QWidget)
 
 from src.UI.Editor.AudioTrack import AudioTrack
 from src.UI.Editor.VideoPlayer import VideoPlayer
@@ -28,7 +28,6 @@ class Ui_Editor(object):
         if not Editor.objectName():
             Editor.setObjectName(u"Editor")
         Editor.resize(854, 504)
-        Editor.setStyleSheet(u"")
         self.verticalLayout = QVBoxLayout(Editor)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.widget = QWidget(Editor)
@@ -84,6 +83,10 @@ class Ui_Editor(object):
 
         self.verticalLayout_2.addWidget(self.lineEdit)
 
+        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.verticalLayout_2.addItem(self.verticalSpacer)
+
 
         self.horizontalLayout.addWidget(self.widget_2)
 
@@ -109,26 +112,28 @@ class Ui_Editor(object):
         self.widget_4.setObjectName(u"widget_4")
         self.verticalLayout_3 = QVBoxLayout(self.widget_4)
         self.verticalLayout_3.setObjectName(u"verticalLayout_3")
-        self.widget_5 = VideoTrack(self.widget_4)
-        self.widget_5.setObjectName(u"widget_5")
-        self.widget_5.setStyleSheet(u"background-color: rgba(152, 255, 161, 100);\n"
+        self.VideoTrack = VideoTrack(self.widget_4)
+        self.VideoTrack.setObjectName(u"VideoTrack")
+        self.VideoTrack.setStyleSheet(u"background-color: rgba(152, 255, 161, 100);\n"
 "border-radius: 10px;\n"
 "color: rgb(152, 255, 161);\n"
 "border: 2px solid rgb(152, 255, 161);\n"
 "\n"
 "")
 
-        self.verticalLayout_3.addWidget(self.widget_5)
+        self.verticalLayout_3.addWidget(self.VideoTrack)
 
-        self.widget_6 = AudioTrack(self.widget_4)
-        self.widget_6.setObjectName(u"widget_6")
-        self.widget_6.setStyleSheet(u"background-color: rgba(255, 134, 172, 100);\n"
+        self.AudioTracks = AudioTrack(self.widget_4)
+        self.AudioTracks.setObjectName(u"AudioTracks")
+        self.AudioTracks.setStyleSheet(u"background-color: rgba(255, 134, 172, 100);\n"
 "border-radius: 10px;\n"
 "color: rgb(255, 134, 172);\n"
 "border: 2px solid rgb(255, 134, 172);\n"
 "")
+        self.verticalLayout_4 = QVBoxLayout(self.AudioTracks)
+        self.verticalLayout_4.setObjectName(u"verticalLayout_4")
 
-        self.verticalLayout_3.addWidget(self.widget_6)
+        self.verticalLayout_3.addWidget(self.AudioTracks)
 
 
         self.verticalLayout.addWidget(self.widget_4)

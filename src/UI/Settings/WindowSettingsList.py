@@ -31,6 +31,7 @@ class WindowSettingsList(QWidget, Ui_WindowSettingsList):
         self.setupUi(self)
         self.verticalLayout.addStretch(1)
         self._rows: list[WindowSetting] = []
+        self._detected: Optional[Window] = None
 
     def addWindow(self, window: Window) -> WindowSetting:
         """Create a row for ``window`` and append it to the list.
@@ -46,7 +47,23 @@ class WindowSettingsList(QWidget, Ui_WindowSettingsList):
         row.deleteRequested.connect(self.windowDeleteRequested)
         self.verticalLayout.insertWidget(self.verticalLayout.count() - 1, row)
         self._rows.append(row)
+        row.setDetected(window is self._detected)
         return row
+
+    @property
+    def detected(self) -> Optional[Window]:
+        """The rule currently highlighted as detected, if any."""
+        return self._detected
+
+    def setDetected(self, window: Optional[Window]) -> None:
+        """Tint the row of the detected window and clear all others.
+
+        Args:
+            window: The detected rule (matched by identity), or None for none.
+        """
+        self._detected = window
+        for row in self._rows:
+            row.setDetected(row.rule is window)
 
     def removeWindow(self, window: Window) -> bool:
         """Remove and destroy the row showing ``window`` (matched by identity).

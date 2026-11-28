@@ -1,4 +1,4 @@
-"""Qt style sheet for QCheckBox: the whole box is themed like QPushButton, no indicator."""
+"""Qt style sheet for QCheckBox: the whole box is themed like QPushButton (same colours), no indicator."""
 
 CSS: str = """
 QCheckBox {
@@ -11,11 +11,13 @@ QCheckBox {
 QCheckBox:hover {
     border-color: rgb(255, 255, 255);
 }
-QCheckBox:checked {
-    background-color: rgb(200, 100, 0);
+QCheckBox:checked, QCheckBox:pressed {
+    background-color: rgba(204, 122, 41, 100);
+    border-color: rgb(204, 122, 41);
 }
-QCheckBox:checked:hover {
-    background-color: rgb(255, 127, 0);
+QCheckBox:checked:hover, QCheckBox:pressed:hover {
+    background-color: rgba(255, 153, 51, 100);
+    border-color: rgb(255, 153, 51);
 }
 QCheckBox::indicator {
     width: 0px;

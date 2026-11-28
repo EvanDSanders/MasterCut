@@ -16,19 +16,23 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout,
-    QLineEdit, QPushButton, QSizePolicy, QVBoxLayout,
-    QWidget)
+    QLabel, QLineEdit, QPushButton, QSizePolicy,
+    QVBoxLayout, QWidget)
 
 class Ui_WindowSetting(object):
     def setupUi(self, WindowSetting):
         if not WindowSetting.objectName():
             WindowSetting.setObjectName(u"WindowSetting")
-        WindowSetting.resize(340, 81)
-        WindowSetting.setStyleSheet(u"")
+        WindowSetting.resize(659, 86)
         self.verticalLayout_2 = QVBoxLayout(WindowSetting)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
         self.horizontalLayout = QHBoxLayout()
         self.horizontalLayout.setObjectName(u"horizontalLayout")
+        self.label = QLabel(WindowSetting)
+        self.label.setObjectName(u"label")
+
+        self.horizontalLayout.addWidget(self.label)
+
         self.Name = QLineEdit(WindowSetting)
         self.Name.setObjectName(u"Name")
 
@@ -49,6 +53,11 @@ class Ui_WindowSetting(object):
 
         self.horizontalLayout_2 = QHBoxLayout()
         self.horizontalLayout_2.setObjectName(u"horizontalLayout_2")
+        self.label_2 = QLabel(WindowSetting)
+        self.label_2.setObjectName(u"label_2")
+
+        self.horizontalLayout_2.addWidget(self.label_2)
+
         self.MatchString = QLineEdit(WindowSetting)
         self.MatchString.setObjectName(u"MatchString")
 
@@ -75,12 +84,14 @@ class Ui_WindowSetting(object):
 
     def retranslateUi(self, WindowSetting):
         WindowSetting.setWindowTitle(QCoreApplication.translate("WindowSetting", u"Form", None))
+        self.label.setText(QCoreApplication.translate("WindowSetting", u"App Name", None))
 #if QT_CONFIG(tooltip)
         self.Name.setToolTip(QCoreApplication.translate("WindowSetting", u"<html><head/><body><p>This is the name of the setting</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.Name.setText(QCoreApplication.translate("WindowSetting", u"Window A", None))
         self.Enabled.setText(QCoreApplication.translate("WindowSetting", u"Use", None))
         self.Delete.setText(QCoreApplication.translate("WindowSetting", u"Del", None))
+        self.label_2.setText(QCoreApplication.translate("WindowSetting", u"Match String", None))
 #if QT_CONFIG(tooltip)
         self.MatchString.setToolTip(QCoreApplication.translate("WindowSetting", u"<html><head/><body><p>The string use to match a window using selected matching method.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)

@@ -23,7 +23,6 @@ class Ui_Settings(object):
         if not Settings.objectName():
             Settings.setObjectName(u"Settings")
         Settings.resize(629, 578)
-        Settings.setStyleSheet(u"")
         self.verticalLayout = QVBoxLayout(Settings)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.SettingsArea = QScrollArea(Settings)

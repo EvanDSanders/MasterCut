@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
 
 for ui_file in Designer/*.ui; do
     # Handle the case where no .ui files exist
@@ -10,3 +11,5 @@ for ui_file in Designer/*.ui; do
 
     pyside6-uic "$ui_file" -o "Templates/${name}.py"
 done
+
+python3 PatchTemplates.py

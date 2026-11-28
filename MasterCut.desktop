@@ -1,0 +1,12 @@
+#!/usr/bin/env xdg-open
+[Desktop Entry]
+Type=Application
+Name=MasterCut
+Comment=Save the moment that just happened
+Exec=@ROOT@/run.sh
+Path=@ROOT@
+Icon=@ROOT@/src/UI/Resources/Icons/MasterCut.svg
+Terminal=false
+Categories=AudioVideo;Video;
+StartupWMClass=MasterCut
+StartupNotify=false

@@ -6,21 +6,15 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>911</width>
-    <height>557</height>
+    <width>757</width>
+    <height>449</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>MainWindow</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">QPushButton {
-	color: rgb(255, 255, 255);
-	alternate-background-color: rgba(85, 255, 255, 0);
-	background-color: rgba(100, 100, 100, 0);
-	border: 0px solid rgb(180, 180, 180);
-	border-radius: 6px;
-}</string>
+   <string notr="true"/>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QHBoxLayout" name="horizontalLayout">
@@ -153,7 +147,7 @@
      </widget>
     </item>
     <item>
-     <widget class="QWidget" name="widget_10" native="true">
+     <widget class="QWidget" name="QuickActions" native="true">
       <property name="sizePolicy">
        <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
         <horstretch>1</horstretch>
@@ -184,21 +178,21 @@
         </widget>
        </item>
        <item>
-        <widget class="QPushButton" name="pushButton">
+        <widget class="QPushButton" name="RecordDesktop">
          <property name="text">
           <string>Start Recording Desktop</string>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QPushButton" name="pushButton_2">
+        <widget class="QPushButton" name="RecordPick">
          <property name="text">
           <string>Start Recording (Pick)</string>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QPushButton" name="pushButton_3">
+        <widget class="QPushButton" name="QuickClip">
          <property name="text">
           <string>Take Clip</string>
          </property>
@@ -218,14 +212,14 @@
         </spacer>
        </item>
        <item>
-        <widget class="QPushButton" name="pushButton_4">
+        <widget class="QPushButton" name="ToTray">
          <property name="text">
           <string>Return to Tray</string>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QPushButton" name="pushButton_5">
+        <widget class="QPushButton" name="Exit">
          <property name="text">
           <string>Exit Now</string>
          </property>

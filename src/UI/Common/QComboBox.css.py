@@ -16,7 +16,8 @@ QComboBox:hover {{
     border-color: rgb(255, 255, 255);
 }}
 QComboBox:on {{
-    background-color: rgb(255, 127, 0);
+    background-color: rgba(255, 153, 51, 100);
+    border-color: rgb(255, 153, 51);
 }}
 QComboBox::drop-down {{
     background: none;

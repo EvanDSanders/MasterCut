@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>340</width>
-    <height>81</height>
+    <width>659</width>
+    <height>86</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -19,6 +19,13 @@
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout">
+     <item>
+      <widget class="QLabel" name="label">
+       <property name="text">
+        <string>App Name</string>
+       </property>
+      </widget>
+     </item>
      <item>
       <widget class="QLineEdit" name="Name">
        <property name="toolTip">
@@ -47,6 +54,13 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout_2">
+     <item>
+      <widget class="QLabel" name="label_2">
+       <property name="text">
+        <string>Match String</string>
+       </property>
+      </widget>
+     </item>
      <item>
       <widget class="QLineEdit" name="MatchString">
        <property name="toolTip">

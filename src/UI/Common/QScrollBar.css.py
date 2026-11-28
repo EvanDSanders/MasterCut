@@ -19,14 +19,14 @@ QScrollBar:vertical:hover, QScrollBar:horizontal:hover {
     border-color: rgb(255, 255, 255);
 }
 QScrollBar::handle:vertical {
-    background-color: rgb(255, 255, 255);
+    background-color: rgba(255, 255, 255, 100);
     border: none;
     border-radius: 5px;
     margin: 1px;
     min-height: 24px;
 }
 QScrollBar::handle:horizontal {
-    background-color: rgb(255, 255, 255);
+    background-color: rgba(255, 255, 255, 100);
     border: none;
     border-radius: 5px;
     margin: 1px;

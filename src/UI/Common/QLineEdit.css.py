@@ -2,7 +2,7 @@
 
 CSS: str = """
 QLineEdit {
-    background-color: rgb(100, 100, 100);
+    background-color: rgb(60, 60, 60);
     border: 1px solid rgba(255, 255, 255, 200);
     border-radius: 6px;
     color: rgb(255, 255, 255);

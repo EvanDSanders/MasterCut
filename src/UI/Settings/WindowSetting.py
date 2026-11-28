@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QWidget
 from pydantic import ValidationError
 
@@ -17,6 +17,7 @@ class WindowSetting(QWidget, Ui_WindowSetting):
     """Widget that edits one ``Window`` in place.
 
     Invalid edits are rejected and the widget reverts to the stored values.
+    While ``detected`` the whole row is tinted orange by the theme (``WindowSetting.css.py``).
 
     Signals:
         edited(Window): The rule was changed.
@@ -35,6 +36,8 @@ class WindowSetting(QWidget, Ui_WindowSetting):
         """
         super().__init__(parent)
         self.setupUi(self)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setProperty("detected", False)
         self._rule: Window = window
         self._refresh()
         self.Name.editingFinished.connect(self._onChanged)
@@ -47,6 +50,18 @@ class WindowSetting(QWidget, Ui_WindowSetting):
     def rule(self) -> Window:
         """The rule this widget edits."""
         return self._rule
+
+    def setDetected(self, detected: bool) -> None:
+        """Tint the row orange while its window is detected.
+
+        Args:
+            detected: True if the rule currently matches the focused window.
+        """
+        if self.property("detected") == detected:
+            return
+        self.setProperty("detected", detected)
+        self.style().unpolish(self)
+        self.style().polish(self)
 
     def _refresh(self) -> None:
         """Load widget values from the rule without emitting change signals."""

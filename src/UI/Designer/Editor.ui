@@ -96,6 +96,19 @@
            </property>
           </widget>
          </item>
+         <item>
+          <spacer name="verticalSpacer">
+           <property name="orientation">
+            <enum>Qt::Orientation::Vertical</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>20</width>
+             <height>40</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
         </layout>
        </widget>
       </item>
@@ -123,7 +136,7 @@ border: 2px solid rgb(170, 170, 255);
     <widget class="QWidget" name="widget_4" native="true">
      <layout class="QVBoxLayout" name="verticalLayout_3">
       <item>
-       <widget class="VideoTrack" name="widget_5" native="true">
+       <widget class="VideoTrack" name="VideoTrack" native="true">
         <property name="styleSheet">
          <string notr="true">background-color: rgba(152, 255, 161, 100);
 border-radius: 10px;
@@ -135,7 +148,7 @@ border: 2px solid rgb(152, 255, 161);
        </widget>
       </item>
       <item>
-       <widget class="AudioTrack" name="widget_6" native="true">
+       <widget class="AudioTrack" name="AudioTracks" native="true">
         <property name="styleSheet">
          <string notr="true">background-color: rgba(255, 134, 172, 100);
 border-radius: 10px;
@@ -143,6 +156,7 @@ color: rgb(255, 134, 172);
 border: 2px solid rgb(255, 134, 172);
 </string>
         </property>
+        <layout class="QVBoxLayout" name="verticalLayout_4"/>
        </widget>
       </item>
      </layout>

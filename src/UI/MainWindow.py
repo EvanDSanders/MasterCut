@@ -4,7 +4,7 @@ from typing import Optional
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QMainWindow, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QMainWindow, QPushButton, QWidget
 
 from src.BackgroundDetection.Detection import Detection
 from src.Configuration.Config import Config
@@ -41,12 +41,16 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             button: Optional[QPushButton] = getattr(content, "BackMenu", None)
             if button is not None:
                 button.clicked.connect(self.showHome)
+        self.ToTray.clicked.connect(self.close)
+        self.Exit.clicked.connect(QApplication.quit)
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self).activated.connect(self.showHome)
 
         self.SettingsWidget.configLoaded.connect(self.AppConfigureWidget.reload)
         self.AppConfigureWidget.windowsChanged.connect(self._syncDetection)
         if detection is not None:
             detection.focusChanged.connect(self.AppConfigureWidget.addRecent)
+            detection.windowFocused.connect(self.AppConfigureWidget.onWindowFocused)
+            detection.windowUnfocused.connect(self.AppConfigureWidget.onWindowUnfocused)
         self._syncDetection()
         self.showHome()
 
@@ -54,6 +58,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     def expandedPanel(self) -> Optional[QWidget]:
         """The panel currently filling the window, or None at home."""
         return self._expanded
+
+    def bringToFront(self) -> None:
+        """Show, restore and focus the window."""
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
 
     def showHome(self) -> None:
         """Show all panels in the grid and make them non-interactive."""

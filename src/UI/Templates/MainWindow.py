@@ -19,16 +19,16 @@ from PySide6.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QLabel,
     QMainWindow, QPushButton, QSizePolicy, QSpacerItem,
     QVBoxLayout, QWidget)
 
+from src.UI.Settings.AppConfigure import AppConfigure
 from src.UI.Editor.Editor import Editor
 from src.UI.Library.Library import Library
-from src.UI.Settings.AppConfigure import AppConfigure
 from src.UI.Settings.Settings import Settings
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(911, 557)
+        MainWindow.resize(757, 449)
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.horizontalLayout = QHBoxLayout(self.centralwidget)
@@ -156,34 +156,34 @@ class Ui_MainWindow(object):
 
         self.verticalLayout_2.addWidget(self.label_5)
 
-        self.pushButton = QPushButton(self.QuickActions)
-        self.pushButton.setObjectName(u"pushButton")
+        self.RecordDesktop = QPushButton(self.QuickActions)
+        self.RecordDesktop.setObjectName(u"RecordDesktop")
 
-        self.verticalLayout_2.addWidget(self.pushButton)
+        self.verticalLayout_2.addWidget(self.RecordDesktop)
 
-        self.pushButton_2 = QPushButton(self.QuickActions)
-        self.pushButton_2.setObjectName(u"pushButton_2")
+        self.RecordPick = QPushButton(self.QuickActions)
+        self.RecordPick.setObjectName(u"RecordPick")
 
-        self.verticalLayout_2.addWidget(self.pushButton_2)
+        self.verticalLayout_2.addWidget(self.RecordPick)
 
-        self.pushButton_3 = QPushButton(self.QuickActions)
-        self.pushButton_3.setObjectName(u"pushButton_3")
+        self.QuickClip = QPushButton(self.QuickActions)
+        self.QuickClip.setObjectName(u"QuickClip")
 
-        self.verticalLayout_2.addWidget(self.pushButton_3)
+        self.verticalLayout_2.addWidget(self.QuickClip)
 
         self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
         self.verticalLayout_2.addItem(self.verticalSpacer)
 
-        self.pushButton_4 = QPushButton(self.QuickActions)
-        self.pushButton_4.setObjectName(u"pushButton_4")
+        self.ToTray = QPushButton(self.QuickActions)
+        self.ToTray.setObjectName(u"ToTray")
 
-        self.verticalLayout_2.addWidget(self.pushButton_4)
+        self.verticalLayout_2.addWidget(self.ToTray)
 
-        self.pushButton_5 = QPushButton(self.QuickActions)
-        self.pushButton_5.setObjectName(u"pushButton_5")
+        self.Exit = QPushButton(self.QuickActions)
+        self.Exit.setObjectName(u"Exit")
 
-        self.verticalLayout_2.addWidget(self.pushButton_5)
+        self.verticalLayout_2.addWidget(self.Exit)
 
 
         self.horizontalLayout.addWidget(self.QuickActions)
@@ -202,10 +202,10 @@ class Ui_MainWindow(object):
         self.label_3.setText(QCoreApplication.translate("MainWindow", u"Configure Apps", None))
         self.label_4.setText(QCoreApplication.translate("MainWindow", u"Settings", None))
         self.label_5.setText(QCoreApplication.translate("MainWindow", u"Quick Actions", None))
-        self.pushButton.setText(QCoreApplication.translate("MainWindow", u"Start Recording Desktop", None))
-        self.pushButton_2.setText(QCoreApplication.translate("MainWindow", u"Start Recording (Pick)", None))
-        self.pushButton_3.setText(QCoreApplication.translate("MainWindow", u"Take Clip", None))
-        self.pushButton_4.setText(QCoreApplication.translate("MainWindow", u"Return to Tray", None))
-        self.pushButton_5.setText(QCoreApplication.translate("MainWindow", u"Exit Now", None))
+        self.RecordDesktop.setText(QCoreApplication.translate("MainWindow", u"Start Recording Desktop", None))
+        self.RecordPick.setText(QCoreApplication.translate("MainWindow", u"Start Recording (Pick)", None))
+        self.QuickClip.setText(QCoreApplication.translate("MainWindow", u"Take Clip", None))
+        self.ToTray.setText(QCoreApplication.translate("MainWindow", u"Return to Tray", None))
+        self.Exit.setText(QCoreApplication.translate("MainWindow", u"Exit Now", None))
     # retranslateUi
 

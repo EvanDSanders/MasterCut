@@ -53,6 +53,24 @@ class AppConfigure(QWidget, Ui_AppConfigure):
         self.WindowSettingsList.setWindows(Config.getWindows())
         self.windowsChanged.emit()
 
+    def onWindowFocused(self, window: Window, info: Optional[WindowInfo] = None) -> None:
+        """Highlight the row of a tracked window that became focused.
+
+        Args:
+            window: The matched rule.
+            info: The focused window (unused).
+        """
+        self.WindowSettingsList.setDetected(window)
+
+    def onWindowUnfocused(self, window: Window) -> None:
+        """Clear the highlight if ``window`` is the highlighted rule.
+
+        Args:
+            window: The rule that lost focus.
+        """
+        if self.WindowSettingsList.detected is window:
+            self.WindowSettingsList.setDetected(None)
+
     def addRecent(self, info: Optional[WindowInfo]) -> None:
         """Record a focused window at the top of the recent list.
 

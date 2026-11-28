@@ -2,7 +2,7 @@
 
 CSS: str = """
 QWidget {
-    background-color: rgba(100, 100, 100, 100);
+    background-color: rgba(50, 50, 50, 100);
     border: none;
     border-radius: 6px;
     color: rgb(255, 255, 255);

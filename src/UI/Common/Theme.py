@@ -4,7 +4,15 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
+from PySide6.QtGui import QIcon
+
 THEME_DIR: Path = Path(__file__).resolve().parent
+ICON_PATH: Path = THEME_DIR.parent / "Resources" / "Icons" / "MasterCut.svg"
+
+
+def loadIcon() -> QIcon:
+    """Return the MasterCut application and tray icon."""
+    return QIcon(str(ICON_PATH))
 
 
 def loadStyleSheet() -> str:
