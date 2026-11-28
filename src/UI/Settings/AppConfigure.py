@@ -5,7 +5,7 @@ import re
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QListWidgetItem, QToolTip, QWidget
+from PySide6.QtWidgets import QFileDialog, QPushButton, QListWidgetItem, QToolTip, QWidget
 from pydantic import ValidationError
 
 from src.BackgroundDetection.Detection import WindowInfo
@@ -28,6 +28,7 @@ class AppConfigure(QWidget, Ui_AppConfigure):
     """
 
     windowsChanged = Signal()
+    discoverRequested = Signal()
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         """Create the panel and populate it from ``CONFIG``.
@@ -39,7 +40,14 @@ class AppConfigure(QWidget, Ui_AppConfigure):
         self.setupUi(self)
         self._selected: Optional[WindowInfo] = None
         self.NewWindowPatern.clear()
-        self.NewWindowPatern.setPlaceholderText("Window String")
+        self.NewWindowPatern.setPlaceholderText("Executable, class, or title")
+        self.NewWindowClass.setCurrentIndex(MATCH_TYPES.index("glob"))
+        browse = QPushButton("Browse…")
+        self.horizontalLayout.addWidget(browse)
+        browse.clicked.connect(self.browse)
+        self.refresh_apps = QPushButton("Find running apps")
+        self.verticalLayout.insertWidget(1, self.refresh_apps)
+        self.refresh_apps.clicked.connect(self.discoverRequested.emit)
         self.RecentWindows.itemClicked.connect(self._onRecentClicked)
         self.NewWindowClass.currentIndexChanged.connect(self._fillPattern)
         self.NewWindowAdd.clicked.connect(self._onAdd)
@@ -48,12 +56,20 @@ class AppConfigure(QWidget, Ui_AppConfigure):
         self.WindowSettingsList.windowDeleteRequested.connect(self._onDelete)
         self.reload()
 
+    def browse(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Choose a tracked executable")
+        if path:
+            self._selected = None
+            self.NewWindowClass.setCurrentIndex(MATCH_TYPES.index("glob"))
+            self.NewWindowPatern.setText(os.path.basename(path))
+            self._onAdd()
+
     def reload(self) -> None:
         """Rebuild the rule list from ``CONFIG`` (e.g. after loading from disk)."""
         self.WindowSettingsList.setWindows(Config.getWindows())
         self.windowsChanged.emit()
 
-    def addRecent(self, info: Optional[WindowInfo]) -> None:
+    def addRecent(self, info: Optional[WindowInfo], limit=True) -> None:
         """Record a focused window at the top of the recent list.
 
         Entries are unique by (class, executable); a repeat is moved up and refreshed.
@@ -73,7 +89,7 @@ class AppConfigure(QWidget, Ui_AppConfigure):
         item.setData(Qt.ItemDataRole.UserRole, info)
         item.setToolTip(f"class: {info.wm_class}\nexecutable: {info.executable}\ntitle: {info.title}")
         self.RecentWindows.insertItem(0, item)
-        while self.RecentWindows.count() > MAX_RECENT:
+        while limit and self.RecentWindows.count() > MAX_RECENT:
             self.RecentWindows.takeItem(self.RecentWindows.count() - 1)
 
     @staticmethod

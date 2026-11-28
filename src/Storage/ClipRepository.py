@@ -1,0 +1,87 @@
+"""SQLite library with a single path per clip and ordered per-game frame ranges."""
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+import sqlite3
+
+
+class ClipRepository:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connection() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS clips (
+                    id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, created TEXT NOT NULL,
+                    duration REAL NOT NULL, name TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS spans (
+                    clip INTEGER NOT NULL REFERENCES clips(id) ON DELETE CASCADE,
+                    app TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL,
+                    PRIMARY KEY (clip, start_ms)
+                );
+                CREATE INDEX IF NOT EXISTS by_app ON spans(app, clip);
+                CREATE INDEX IF NOT EXISTS by_date ON clips(created);
+            """)
+
+    @contextmanager
+    def connection(self):
+        db = sqlite3.connect(self.path, timeout=15)
+        db.row_factory = sqlite3.Row
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            with db:
+                yield db
+        finally:
+            db.close()
+
+    def add(self, path, duration, spans=(), created=None):
+        path = Path(path).resolve(strict=True)
+        created = created or datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
+        if duration <= 0:
+            raise ValueError("Clip has no playable duration.")
+        with self.connection() as db:
+            db.execute("""INSERT INTO clips(path, created, duration, name) VALUES(?,?,?,?)
+                          ON CONFLICT(path) DO UPDATE SET duration=excluded.duration""",
+                       (str(path), created, duration, path.stem))
+            clip = db.execute("SELECT id FROM clips WHERE path=?", (str(path),)).fetchone()[0]
+            if spans:
+                db.execute("DELETE FROM spans WHERE clip=?", (clip,))
+                db.executemany("INSERT INTO spans VALUES(?,?,?,?)",
+                               [(clip, app, start, end) for app, start, end in spans])
+        return clip
+
+    def apps(self):
+        with self.connection() as db:
+            return [row[0] for row in db.execute("SELECT DISTINCT app FROM spans ORDER BY app COLLATE NOCASE")]
+
+    def list(self, app=None, day=None, newest=True):
+        query = "SELECT c.*, (SELECT group_concat(DISTINCT app) FROM spans WHERE clip=c.id) AS apps FROM clips c WHERE 1"
+        values = []
+        if app:
+            query += " AND EXISTS(SELECT 1 FROM spans WHERE clip=c.id AND app=?)"
+            values.append(app)
+        if day:
+            query += " AND date(c.created, 'localtime')=?"
+            values.append(day)
+        order = "DESC" if newest else "ASC"
+        with self.connection() as db:
+            return [dict(row) for row in db.execute(query + f" ORDER BY c.created {order}, c.id {order}", values)]
+
+    def recover(self, root):
+        """Reconcile our durable receipts after a crash between rename and index commit."""
+        import json
+        root = Path(root)
+        problems = []
+        from itertools import chain
+        for receipt in chain((root/"Clips").glob("Apps/*/*.pending.json"), (root/"clips").glob("*.pending.json")):
+            try:
+                record = json.loads(receipt.read_text(encoding="utf-8"))
+                # A receipt can only register its adjacent, matching MKV.
+                output = receipt.with_name(receipt.name.removesuffix(".pending.json") + ".mkv")
+                if output.is_file():
+                    self.add(output, record["duration"], record["spans"], record["created"])
+                    receipt.unlink()
+            except (OSError, KeyError, ValueError, sqlite3.Error) as exc:
+                problems.append(f"{receipt.name}: {exc}")
+        return problems

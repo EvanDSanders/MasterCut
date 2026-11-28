@@ -8,11 +8,14 @@ from typing import Any
 
 from src.Configuration.DataTypes.Window import Window
 
+from .Profile import Profile
+
 CONFIG_VERSION: int = 1
 
 CONFIG: dict[str, Any] = {
     "version": CONFIG_VERSION,
     "windows": [],
+    "profile": Profile(),
 }
 
 

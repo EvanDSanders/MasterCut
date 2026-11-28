@@ -106,6 +106,19 @@ class X11Detection(Detection):
         wid = self._activeId(d, root)
         if not wid:
             return None
+        return self._read_window(d, wid)
+
+    def runningWindows(self):
+        d = display.Display()
+        try:
+            root = d.screen().root
+            prop = root.get_full_property(d.intern_atom("_NET_CLIENT_LIST"), X.AnyPropertyType)
+            ids = prop.value if prop else [w.id for w in root.query_tree().children]
+            return [info for wid in ids if (info := self._read_window(d, int(wid))) and info.title]
+        finally:
+            d.close()
+
+    def _read_window(self, d, wid):
         win = d.create_resource_object("window", wid)
         try:
             title = ""

@@ -1,0 +1,4 @@
+PySide6
+psutil>=5.9,<8
+pydantic>=2,<3
+python-xlib; sys_platform == "linux"

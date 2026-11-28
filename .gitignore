@@ -153,6 +153,10 @@ activemq-data/
 .env
 .envrc
 .venv
+.venv-build/
+/recordings/
+/demo-recordings/
+/window-check/
 env/
 venv/
 ENV/

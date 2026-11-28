@@ -1,4 +1,2 @@
-PySide6
-pylibobs<33
-pydantic
-python-xlib
+-r requirements-monitor.txt
+-r requirements-game-audio.txt

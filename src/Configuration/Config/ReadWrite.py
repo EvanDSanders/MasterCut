@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.Configuration.Config.Config import CONFIG, CONFIG_VERSION
 from src.Configuration.DataTypes.Window import Window
+from .Profile import Profile
 
 log: logging.Logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ class ConfigFile(BaseModel):
 
     version: int = CONFIG_VERSION
     windows: list[Window] = Field(default_factory=list)
+    profile: Profile = Field(default_factory=Profile)
 
 
 def getConfigPath() -> Path:
@@ -56,7 +58,7 @@ def save(path: Path | None = None) -> bool:
     target: Path = path or getConfigPath()
     tmp: Path = target.with_name(target.name + ".tmp")
     try:
-        data: ConfigFile = ConfigFile(version=CONFIG["version"], windows=CONFIG["windows"])
+        data: ConfigFile = ConfigFile.model_validate(CONFIG)
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp.write_text(data.model_dump_json(indent=2), encoding="utf-8")
         os.replace(tmp, target)
@@ -93,6 +95,7 @@ def load(path: Path | None = None) -> bool:
         except OSError:
             pass
         return False
+    CONFIG["profile"] = data.profile
     CONFIG["version"] = data.version
     CONFIG["windows"] = data.windows
     return True
