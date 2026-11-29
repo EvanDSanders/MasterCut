@@ -15,8 +15,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QLabel, QSizePolicy, QVBoxLayout,
-    QWidget)
+from PySide6.QtWidgets import (QApplication, QFrame, QLabel, QScrollArea,
+    QSizePolicy, QVBoxLayout, QWidget)
 
 class Ui_WindowSettingsList(object):
     def setupUi(self, WindowSettingsList):
@@ -36,17 +36,18 @@ class Ui_WindowSettingsList(object):
 
         self.verticalLayout_2.addWidget(self.label)
 
-        self.widget = QWidget(WindowSettingsList)
+        self.Scroll = QScrollArea(WindowSettingsList)
+        self.Scroll.setObjectName(u"Scroll")
+        self.Scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.Scroll.setWidgetResizable(True)
+        self.widget = QWidget()
         self.widget.setObjectName(u"widget")
-        sizePolicy1 = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
-        sizePolicy1.setHorizontalStretch(0)
-        sizePolicy1.setVerticalStretch(0)
-        sizePolicy1.setHeightForWidth(self.widget.sizePolicy().hasHeightForWidth())
-        self.widget.setSizePolicy(sizePolicy1)
+        self.widget.setGeometry(QRect(0, 0, 380, 280))
         self.verticalLayout = QVBoxLayout(self.widget)
         self.verticalLayout.setObjectName(u"verticalLayout")
+        self.Scroll.setWidget(self.widget)
 
-        self.verticalLayout_2.addWidget(self.widget)
+        self.verticalLayout_2.addWidget(self.Scroll)
 
 
         self.retranslateUi(WindowSettingsList)

@@ -2,12 +2,16 @@
 
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMainWindow, QMessageBox, QPushButton, QSystemTrayIcon, QWidget
 
+from src.BackgroundDetection.AudioDetection import AudioDetection
 from src.BackgroundDetection.Detection import Detection
-from src.Configuration.Config import Config
+from src.Configuration.Config import Config, ReadWrite
+from src.Recorder.RecordingService import DESKTOP_GAME, RecordingService
+from src.System.Hotkey import Hotkey
+from src.UI.PickWindow import PickResult, PickWindow
 from src.UI.Templates.MainWindow import Ui_MainWindow
 
 
@@ -19,17 +23,36 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     or ``Esc`` dismisses it and returns home.
     """
 
-    def __init__(self, detection: Optional[Detection] = None, parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self,
+        detection: Optional[Detection] = None,
+        service: Optional[RecordingService] = None,
+        audio: Optional[AudioDetection] = None,
+        hotkey: Optional[Hotkey] = None,
+        parent: Optional[QWidget] = None,
+    ) -> None:
         """Create the window and wire the panels.
 
         Args:
             detection: Optional detector. It feeds the recent windows list and is
                 given the enabled window rules whenever they change.
+            service: Optional recording service driven by the Quick Actions and
+                reflected in the status label.
+            audio: Optional audio detector. It is given the enabled audio rules and
+                feeds the device list and the orange highlight.
+            hotkey: Optional global shortcut; it takes a clip and follows the Settings.
             parent: Optional Qt parent.
         """
         super().__init__(parent)
         self.setupUi(self)
+        self._hotkey: Optional[Hotkey] = hotkey
+        self._warnedDesktop: bool = False
+        self._manualButton: Optional[QPushButton] = None
+        self._desktopText: str = self.RecordDesktop.text()
+        self._pickText: str = self.RecordPick.text()
         self._detection: Optional[Detection] = detection
+        self._service: Optional[RecordingService] = service
+        self._audio: Optional[AudioDetection] = audio
         self._expanded: Optional[QWidget] = None
         self._panels: list[tuple[QWidget, QLabel, QWidget]] = [
             (self.EditorPanel, self.EditorLabel, self.EditorWidget),
@@ -51,8 +74,37 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.AppConfigureWidget.windowsChanged.connect(self._syncDetection)
         if detection is not None:
             detection.focusChanged.connect(self.AppConfigureWidget.addRecent)
-            detection.windowFocused.connect(self.AppConfigureWidget.onWindowFocused)
-            detection.windowUnfocused.connect(self.AppConfigureWidget.onWindowUnfocused)
+            detection.matchesChanged.connect(self._onMatchesChanged)
+        if service is not None:
+            self.MasterCutEnabled.toggled.connect(service.setEnabled)
+            self.MasterCutEnabled.toggled.connect(self._onEnabledToggled)
+            self.SettingsWidget.configLoaded.connect(self._loadEnabled)
+            self._loadEnabled()
+            self.QuickClip.clicked.connect(service.takeClip)
+            self.RecordDesktop.clicked.connect(self._onRecordDesktop)
+            self.RecordPick.clicked.connect(self._onRecordPick)
+            service.manualChanged.connect(self._onManualChanged)
+            self.SettingsWidget.settingsChanged.connect(service.applySettings)
+            service.statusChanged.connect(self.Status.setText)
+            service.clipSaved.connect(self._onClipSaved)
+            service.errorOccurred.connect(self._onError)
+            self.Status.setText(service.status)
+        else:
+            self.QuickClip.setEnabled(False)
+            self.RecordDesktop.setEnabled(False)
+            self.RecordPick.setEnabled(False)
+            self.MasterCutEnabled.setEnabled(False)
+        if hotkey is not None:
+            if service is not None:
+                hotkey.triggered.connect(service.takeClip)
+            self.SettingsWidget.settingsChanged.connect(self._applyHotkey)
+            error: Optional[str] = hotkey.register(Config.getSettings().hotkey)
+            if error is not None:
+                QTimer.singleShot(0, lambda: self._onError(error))
+        if audio is not None:
+            audio.devicesChanged.connect(self._onAudioChanged)
+            self.AppConfigureWidget.audioChanged.connect(self._syncAudio)
+        self._syncAudio()
         self._syncDetection()
         self.showHome()
 
@@ -112,6 +164,142 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self.expand(watched)
             return True
         return super().eventFilter(watched, event)
+
+    def _applyHotkey(self) -> None:
+        """Register the hotkey from the settings; if that fails keep the old one, say why and restore the setting."""
+        if self._hotkey is None:
+            return
+        settings = Config.getSettings()
+        error: Optional[str] = self._hotkey.register(settings.hotkey)
+        if error is not None:
+            if self._hotkey.current:
+                settings.hotkey = self._hotkey.current
+                ReadWrite.save()
+            self.SettingsWidget.reload()
+            self._onError(error)
+
+    def _confirmDesktop(self) -> bool:
+        """Warn once per run that a desktop recording can show notifications and other windows.
+
+        Returns:
+            True if the user wants to go on.
+        """
+        if self._warnedDesktop:
+            return True
+        answer = QMessageBox.question(
+            self,
+            "Record the desktop",
+            "Recording a display also captures notifications and every window on it.\nStart recording?",
+        )
+        self._warnedDesktop = answer == QMessageBox.StandardButton.Yes
+        return self._warnedDesktop
+
+    def _onRecordDesktop(self) -> None:
+        """Start recording the display the mouse is on, or stop the manual recording."""
+        service = self._service
+        if service is None:
+            return
+        if service.isManual:
+            service.stopManual()
+        elif self._confirmDesktop():
+            self._manualButton = self.RecordDesktop
+            service.startManual(service.provider.createDesktopSource())
+
+    def _onRecordPick(self) -> None:
+        """Ask which window or display to record and start recording it, or stop the manual recording."""
+        service = self._service
+        if service is None:
+            return
+        if service.isManual:
+            service.stopManual()
+            return
+        dialog: PickWindow = PickWindow(service.provider, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        choice: Optional[PickResult] = dialog.chosen()
+        if choice is None:
+            return
+        if choice.window is not None:
+            info = choice.window
+            rule = self._detection.match(info) if self._detection is not None else None
+            game: str = rule.name if rule is not None else (info.wm_class or info.title or "Window")
+            self._manualButton = self.RecordPick
+            service.startManual(service.provider.createWindowSource(info), game, "window", info)
+        elif choice.display is not None and self._confirmDesktop():
+            self._manualButton = self.RecordPick
+            service.startManual(service.provider.createDisplaySource(choice.display), DESKTOP_GAME, "desktop")
+
+    def _onManualChanged(self, active: bool) -> None:
+        """Turn the button that started a manual recording into Stop, and block the other one.
+
+        Args:
+            active: True while a manual recording runs.
+        """
+        desktop: QPushButton = self.RecordDesktop
+        pick: QPushButton = self.RecordPick
+        desktop.setText(self._desktopText)
+        pick.setText(self._pickText)
+        desktop.setEnabled(True)
+        pick.setEnabled(True)
+        if active:
+            owner: QPushButton = self._manualButton or desktop
+            owner.setText("Stop Recording")
+            (pick if owner is desktop else desktop).setEnabled(False)
+
+    def _loadEnabled(self) -> None:
+        """Show the stored ``monitoring_enabled`` setting in the checkbox (which arms or disarms the service)."""
+        self.MasterCutEnabled.setChecked(Config.getSettings().monitoring_enabled)
+
+    def _onEnabledToggled(self, checked: bool) -> None:
+        """Store the checkbox state in the settings and save it.
+
+        Args:
+            checked: True if automatic recording is now armed.
+        """
+        settings = Config.getSettings()
+        if settings.monitoring_enabled != checked:
+            settings.monitoring_enabled = checked
+            ReadWrite.save()
+
+    def _onAudioChanged(self) -> None:
+        """Show the detector's present devices and detected rules in the audio list."""
+        if self._audio is not None:
+            self.AppConfigureWidget.setAudioDevices(self._audio.devices)
+            self.AppConfigureWidget.onAudioDetected(self._audio.detectedRules)
+
+    def _syncAudio(self) -> None:
+        """Give the audio detector the enabled rules and the recorder the new track layout."""
+        if self._audio is not None:
+            self._audio.setRules(Config.getEnabledAudioDevices())
+            self._onAudioChanged()
+        if self._service is not None:
+            self._service.applyAudioLayout()
+
+    def _onClipSaved(self, path: str, info: object) -> None:
+        """Show that a clip was saved, then go back to the recording status.
+
+        Args:
+            path: The clip file.
+            info: Its ``ClipInfo``.
+        """
+        self.Status.setText(f"Clip saved: {getattr(info, 'name', path)}")
+        if self._service is not None:
+            QTimer.singleShot(4000, lambda: self.Status.setText(self._service.status))
+
+    def _onError(self, message: str) -> None:
+        """Tell the user a recording or clip error occurred.
+
+        Args:
+            message: Error text. Not shown as a dialog while the window is hidden and a tray icon shows it instead.
+        """
+        if not self.isVisible() and QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        QMessageBox.warning(self, "MasterCut", message)
+
+    def _onMatchesChanged(self) -> None:
+        """Show the detector's recorded and matched rules in the window list."""
+        if self._detection is not None:
+            self.AppConfigureWidget.onMatchesChanged(self._detection.recordedRule, self._detection.matchedRules)
 
     def _syncDetection(self) -> None:
         """Give the detector the currently enabled window rules."""

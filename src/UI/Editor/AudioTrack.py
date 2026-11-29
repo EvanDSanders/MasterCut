@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPainterPath, QPaintEve
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from src.Media.Audio import AudioStreamData, TrackSettings
-from src.UI.Editor.VideoTrack import TRACK_MARGIN
+from src.UI.Editor.VideoTrack import TRACK_MARGIN, paintHatch
 
 TRACK_HEIGHT: int = 32
 """Height of one track, in px."""
@@ -51,17 +51,23 @@ def mapRange(value: float, inMin: float, inMax: float, outMin: float, outMax: fl
     return outMin + (value - inMin) / (inMax - inMin) * (outMax - outMin)
 
 
-def volumeColor(index: int, volume: float, muted: bool) -> QColor:
+DISCONNECTED_VALUE: float = 0.6
+"""HSV value of a section where no device was connected."""
+
+
+def volumeColor(index: int, volume: float, muted: bool, connected: bool = True) -> QColor:
     """Color for a track segment.
 
     Hue comes from the track index (36 degrees per track, wrapping every ten).
     Saturation maps volume 0.01..1.0 to 0.1..0.9, and is 0 when muted or at or
-    below 0.01. Value is 1.0 above 0.01, else 0.6.
+    below 0.01. Value is 1.0 above 0.01, else 0.6; it is also 0.6 where no device
+    was connected.
 
     Args:
         index: Track index, 0-based.
         volume: Segment volume, 0.0 - 1.0.
         muted: Whether the track is muted.
+        connected: False for a section during which no device was connected.
 
     Returns:
         The color.
@@ -69,7 +75,7 @@ def volumeColor(index: int, volume: float, muted: bool) -> QColor:
     hue: float = mapRange(index % 10, 0, 10, 0, 360)
     audible: bool = volume > MIN_VOLUME
     saturation: float = mapRange(volume, 0.0, 1.0, 0.1, 0.9) if audible and not muted else 0.0
-    value: float = 1.0 if audible else 0.6
+    value: float = 1.0 if audible and connected else DISCONNECTED_VALUE
     return QColor.fromHsvF(hue / 360.0, saturation, value)
 
 
@@ -105,6 +111,8 @@ class AudioTrack(QWidget):
         self._dragSegment: Optional[int] = None
         self._dragY: float = 0.0
         self._columns: Optional[tuple[int, np.ndarray, np.ndarray]] = None
+        self._gaps: list[tuple[int, int]] = []
+        self.unused: bool = False
         self.setMinimumHeight(TRACK_HEIGHT)
         self.setMaximumHeight(TRACK_HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -133,6 +141,48 @@ class AudioTrack(QWidget):
         self.data = data
         self._columns = None
         self.update()
+
+    def setDisconnected(self, gaps: list[tuple[int, int]]) -> None:
+        """Set the sections during which no device was connected.
+
+        They are drawn at 60% value with red hatching.
+
+        Args:
+            gaps: ``(start, end)`` pairs in ms.
+        """
+        self._gaps = sorted(gaps)
+        self.update()
+
+    def setUnused(self, unused: bool) -> None:
+        """Hide a track that never had audio. It keeps its index (and so its color) and is left out of playback and export.
+
+        Args:
+            unused: True to hide the track.
+        """
+        self.unused = unused
+        self.setVisible(not unused)
+
+    def _pieces(self, left: float, right: float) -> list[tuple[float, float, bool]]:
+        """Split an x range at the edges of the disconnected sections.
+
+        Args:
+            left: Range start x.
+            right: Range end x.
+
+        Returns:
+            ``(left, right, connected)`` pieces covering the range.
+        """
+        cuts: list[float] = [left, right]
+        for start, end in self._gaps:
+            for x in (self._toX(start), self._toX(end)):
+                if left < x < right:
+                    cuts.append(x)
+        cuts.sort()
+        pieces: list[tuple[float, float, bool]] = []
+        for a, b in zip(cuts, cuts[1:]):
+            middle: float = self._toMs((a + b) / 2)
+            pieces.append((a, b, not any(start <= middle < end for start, end in self._gaps)))
+        return pieces
 
     def setDuration(self, duration: int) -> None:
         """Set the time axis length.
@@ -323,9 +373,17 @@ class AudioTrack(QWidget):
             area = QRectF(edges[segment], 0, edges[segment + 1] - edges[segment], self.height())
             painter.save()
             painter.setClipRect(area)
-            fill = QColor(color)
-            fill.setAlpha(100)
-            painter.fillPath(outline, fill)
+            for left, right, connected in self._pieces(edges[segment], edges[segment + 1]):
+                painter.save()
+                painter.setClipRect(QRectF(left, 0, right - left, self.height()), Qt.ClipOperation.IntersectClip)
+                fill = color if connected else volumeColor(self.index, volumes[segment], self._settings.muted, False)
+                fill = QColor(fill)
+                fill.setAlpha(100)
+                painter.fillPath(outline, fill)
+                if not connected:
+                    painter.setClipPath(outline, Qt.ClipOperation.IntersectClip)
+                    paintHatch(painter, left, right, 0, self.height(), axis.left())
+                painter.restore()
             border = QColor(color)
             border.setAlpha(255 if hovered else 200)
             painter.setPen(QPen(border, 1))

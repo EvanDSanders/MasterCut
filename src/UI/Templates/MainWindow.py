@@ -15,9 +15,9 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout,
-    QLabel, QMainWindow, QPushButton, QSizePolicy,
-    QSpacerItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QGridLayout,
+    QHBoxLayout, QLabel, QMainWindow, QPushButton,
+    QSizePolicy, QSpacerItem, QVBoxLayout, QWidget)
 
 from src.UI.Settings.AppConfigure import AppConfigure
 from src.UI.Editor.Editor import Editor
@@ -69,6 +69,11 @@ class Ui_MainWindow(object):
         self.horizontalSpacer_2 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         self.horizontalLayout_2.addItem(self.horizontalSpacer_2)
+
+        self.MasterCutEnabled = QCheckBox(self.centralwidget)
+        self.MasterCutEnabled.setObjectName(u"MasterCutEnabled")
+
+        self.horizontalLayout_2.addWidget(self.MasterCutEnabled)
 
 
         self.verticalLayout_7.addLayout(self.horizontalLayout_2)
@@ -247,9 +252,10 @@ class Ui_MainWindow(object):
         self.BackMenu.setText(QCoreApplication.translate("MainWindow", u"Back", None))
         self.Title.setText(QCoreApplication.translate("MainWindow", u"Master Cut", None))
         self.Status.setText(QCoreApplication.translate("MainWindow", u"Not Recording", None))
-        self.LibraryLabel.setText(QCoreApplication.translate("MainWindow", u"Library", None))
-        self.EditorLabel.setText(QCoreApplication.translate("MainWindow", u"Editor", None))
-        self.AppConfigureLabel.setText(QCoreApplication.translate("MainWindow", u"Configure Apps", None))
+        self.MasterCutEnabled.setText(QCoreApplication.translate("MainWindow", u"MasterCut Enabled", None))
+        self.LibraryLabel.setText(QCoreApplication.translate("MainWindow", u"Clip Library", None))
+        self.EditorLabel.setText(QCoreApplication.translate("MainWindow", u"Clip Editor", None))
+        self.AppConfigureLabel.setText(QCoreApplication.translate("MainWindow", u"Configure Apps and Audio", None))
         self.SettingsLabel.setText(QCoreApplication.translate("MainWindow", u"Settings", None))
         self.QuickActionsLabel.setText(QCoreApplication.translate("MainWindow", u"Quick Actions", None))
         self.RecordDesktop.setText(QCoreApplication.translate("MainWindow", u"Start Recording Desktop", None))

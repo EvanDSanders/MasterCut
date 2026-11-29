@@ -105,6 +105,7 @@ def exportClip(
     endMs: int,
     tracks: list[ExportTrack],
     progress: Optional[Callable[[float], None]] = None,
+    metadata: Optional[dict[str, str]] = None,
 ) -> None:
     """Write ``[startMs, endMs)`` of ``source`` to ``dest``.
 
@@ -118,6 +119,7 @@ def exportClip(
         endMs: Clip end in milliseconds.
         tracks: Audio tracks to include.
         progress: Called with a 0..1 fraction while encoding.
+        metadata: Container tags to write, e.g. the clip information.
 
     Raises:
         ValueError: If the range is empty or the extension is unsupported.
@@ -129,6 +131,8 @@ def exportClip(
         raise ValueError("Export range is empty.")
     isGif: bool = ext == ".gif"
     with av.open(source) as inp, av.open(dest, "w", format=FORMATS[ext]) as out:
+        if metadata:
+            out.metadata.update(metadata)
         vin = inp.streams.video[0]
         fps: Fraction = Fraction(vin.average_rate or 30).limit_denominator(1000)
         width: int = vin.codec_context.width & ~1

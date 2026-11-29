@@ -101,11 +101,40 @@ class X11Detection(Detection):
                 pass
         self._display.flush()
 
+    def listWindows(self) -> list[WindowInfo]:
+        """Return all managed windows from ``_NET_CLIENT_LIST_STACKING`` via the live or a temporary connection."""
+        if self._display is None:
+            tmp = display.Display()
+            try:
+                return self._readAll(tmp, tmp.screen().root)
+            finally:
+                tmp.close()
+        return self._readAll(self._display, self._root)
+
+    def _readAll(self, d: display.Display, root: Any) -> list[WindowInfo]:
+        """Build a WindowInfo for every client window; unreadable ones are skipped."""
+        prop = root.get_full_property(d.intern_atom("_NET_CLIENT_LIST_STACKING"), X.AnyPropertyType)
+        if prop is None:
+            prop = root.get_full_property(d.intern_atom("_NET_CLIENT_LIST"), X.AnyPropertyType)
+        infos: list[WindowInfo] = []
+        for wid in (prop.value if prop else []):
+            try:
+                info = self._readWindow(d, int(wid))
+            except (BadWindow, XError):
+                continue
+            if info is not None:
+                infos.append(info)
+        return infos
+
     def _read(self, d: display.Display, root: Any) -> Optional[WindowInfo]:
         """Build a WindowInfo for the active window, or None if unavailable."""
         wid = self._activeId(d, root)
         if not wid:
             return None
+        return self._readWindow(d, wid)
+
+    def _readWindow(self, d: display.Display, wid: int) -> Optional[WindowInfo]:
+        """Build a WindowInfo for window ``wid``, or None if it can't be read."""
         win = d.create_resource_object("window", wid)
         try:
             title = ""

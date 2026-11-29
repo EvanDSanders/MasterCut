@@ -6,12 +6,14 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
 
 from src.Configuration.DataTypes.Window import Window
-from src.UI.Settings.WindowSetting import WindowSetting
+from src.UI.Settings.WindowSetting import STATE_MATCHED, STATE_NONE, STATE_RECORDING, WindowSetting
 from src.UI.Templates.WindowSettingsList import Ui_WindowSettingsList
 
 
 class WindowSettingsList(QWidget, Ui_WindowSettingsList):
-    """Vertical list of ``WindowSetting`` widgets.
+    """Scrollable vertical list of ``WindowSetting`` widgets.
+
+    Rows are tinted red for the recorded window and yellow for other matched windows.
 
     Signals:
         windowEdited(Window): A row's rule changed.
@@ -31,7 +33,8 @@ class WindowSettingsList(QWidget, Ui_WindowSettingsList):
         self.setupUi(self)
         self.verticalLayout.addStretch(1)
         self._rows: list[WindowSetting] = []
-        self._detected: Optional[Window] = None
+        self._recorded: Optional[Window] = None
+        self._matched: list[Window] = []
 
     def addWindow(self, window: Window) -> WindowSetting:
         """Create a row for ``window`` and append it to the list.
@@ -47,23 +50,33 @@ class WindowSettingsList(QWidget, Ui_WindowSettingsList):
         row.deleteRequested.connect(self.windowDeleteRequested)
         self.verticalLayout.insertWidget(self.verticalLayout.count() - 1, row)
         self._rows.append(row)
-        row.setDetected(window is self._detected)
+        row.setState(self._stateOf(window))
         return row
 
     @property
-    def detected(self) -> Optional[Window]:
-        """The rule currently highlighted as detected, if any."""
-        return self._detected
+    def recorded(self) -> Optional[Window]:
+        """The rule currently highlighted as recorded, if any."""
+        return self._recorded
 
-    def setDetected(self, window: Optional[Window]) -> None:
-        """Tint the row of the detected window and clear all others.
+    def setStates(self, recorded: Optional[Window], matched: list[Window]) -> None:
+        """Tint rows: red for the recorded rule, yellow for other matched rules, none otherwise.
 
         Args:
-            window: The detected rule (matched by identity), or None for none.
+            recorded: The rule being recorded (matched by identity), or None.
+            matched: Every rule that currently matches an open window.
         """
-        self._detected = window
+        self._recorded = recorded
+        self._matched = list(matched)
         for row in self._rows:
-            row.setDetected(row.rule is window)
+            row.setState(self._stateOf(row.rule))
+
+    def _stateOf(self, window: Window) -> str:
+        """Return the ``WindowSetting`` state for ``window``."""
+        if window is self._recorded:
+            return STATE_RECORDING
+        if any(window is m for m in self._matched):
+            return STATE_MATCHED
+        return STATE_NONE
 
     def removeWindow(self, window: Window) -> bool:
         """Remove and destroy the row showing ``window`` (matched by identity).

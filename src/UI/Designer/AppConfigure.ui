@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>686</width>
-    <height>405</height>
+    <width>1100</width>
+    <height>724</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -15,88 +15,184 @@
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>
-    <widget class="QWidget" name="widget" native="true">
-     <layout class="QHBoxLayout" name="horizontalLayout">
-      <item>
-       <widget class="QLabel" name="NewWindowLabel">
-        <property name="text">
-         <string>Add Window</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QLineEdit" name="NewWindowPatern">
-        <property name="text">
-         <string>Window String</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QComboBox" name="NewWindowClass">
-        <property name="minimumSize">
-         <size>
-          <width>89</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="toolTip">
-         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the matching type for how a window is identfied.&lt;/p&gt;&lt;p&gt;Class: matches the window's class.&lt;/p&gt;&lt;p&gt;Substring: matches if the window contains the input text.&lt;/p&gt;&lt;p&gt;Glob: matches using glob syntax. `&lt;span style=&quot; font-weight:700;&quot;&gt;*&lt;/span&gt;`: any number of chars. `&lt;span style=&quot; font-weight:700;&quot;&gt;?&lt;/span&gt;`: 1 char. `&lt;span style=&quot; font-weight:700;&quot;&gt;[0-9]&lt;/span&gt;`: Ranges.&lt;/p&gt;&lt;p&gt;Regex: standard python Regular Expresion matching.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-        </property>
-        <item>
-         <property name="text">
-          <string>Class</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Substring</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Glob</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>RegEx</string>
-         </property>
-        </item>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPushButton" name="NewWindowAdd">
-        <property name="text">
-         <string>Add</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
-   <item>
-    <widget class="QWidget" name="widget_2" native="true">
+    <widget class="QTabWidget" name="DeviceSwitch">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
        <horstretch>0</horstretch>
        <verstretch>0</verstretch>
       </sizepolicy>
      </property>
-     <layout class="QHBoxLayout" name="horizontalLayout_2">
-      <item>
-       <widget class="QListWidget" name="RecentWindows"/>
-      </item>
-      <item>
-       <widget class="WindowSettingsList" name="WindowSettingsList" native="true">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-       </widget>
-      </item>
-     </layout>
+     <property name="currentIndex">
+      <number>0</number>
+     </property>
+     <widget class="QWidget" name="WindowsPage">
+      <attribute name="title">
+       <string>Windows</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="verticalLayout_3">
+       <item>
+        <widget class="QWidget" name="widget_2" native="true">
+         <layout class="QHBoxLayout" name="horizontalLayout_2">
+          <item>
+           <widget class="QLabel" name="NewWindowLabel_2">
+            <property name="text">
+             <string>Add Window</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLineEdit" name="NewWindowPatern">
+            <property name="text">
+             <string>Window String</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QComboBox" name="NewWindowClass">
+            <property name="minimumSize">
+             <size>
+              <width>89</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="toolTip">
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the matching type for how a window is identfied.&lt;/p&gt;&lt;p&gt;Class: matches the window's class.&lt;/p&gt;&lt;p&gt;Substring: matches if the window contains the input text.&lt;/p&gt;&lt;p&gt;Glob: matches using glob syntax. `&lt;span style=&quot; font-weight:700;&quot;&gt;*&lt;/span&gt;`: any number of chars. `&lt;span style=&quot; font-weight:700;&quot;&gt;?&lt;/span&gt;`: 1 char. `&lt;span style=&quot; font-weight:700;&quot;&gt;[0-9]&lt;/span&gt;`: Ranges.&lt;/p&gt;&lt;p&gt;Regex: standard python Regular Expresion matching.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+            </property>
+            <item>
+             <property name="text">
+              <string>Class</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Substring</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Glob</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>RegEx</string>
+             </property>
+            </item>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="NewWindowAdd">
+            <property name="text">
+             <string>Add</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout_4">
+         <item>
+          <widget class="QListWidget" name="RecentWindows"/>
+         </item>
+         <item>
+          <widget class="WindowSettingsList" name="WindowSettingsList" native="true">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="AudioPage">
+      <attribute name="title">
+       <string>Audio</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="verticalLayout_2">
+       <item>
+        <widget class="QWidget" name="widget_3" native="true">
+         <layout class="QHBoxLayout" name="horizontalLayout_3">
+          <item>
+           <widget class="QLabel" name="NewAudioLabel">
+            <property name="text">
+             <string>Add Audio Source</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLineEdit" name="NewAudioPatern">
+            <property name="text">
+             <string>Source String</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QComboBox" name="NewAudioClass">
+            <property name="minimumSize">
+             <size>
+              <width>89</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="toolTip">
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This is the matching type for how a window is identfied.&lt;/p&gt;&lt;p&gt;Class: matches the window's class.&lt;/p&gt;&lt;p&gt;Substring: matches if the window contains the input text.&lt;/p&gt;&lt;p&gt;Glob: matches using glob syntax. `&lt;span style=&quot; font-weight:700;&quot;&gt;*&lt;/span&gt;`: any number of chars. `&lt;span style=&quot; font-weight:700;&quot;&gt;?&lt;/span&gt;`: 1 char. `&lt;span style=&quot; font-weight:700;&quot;&gt;[0-9]&lt;/span&gt;`: Ranges.&lt;/p&gt;&lt;p&gt;Regex: standard python Regular Expresion matching.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+            </property>
+            <item>
+             <property name="text">
+              <string>Class</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Substring</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Glob</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>RegEx</string>
+             </property>
+            </item>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="NewAudioAdd">
+            <property name="text">
+             <string>Add</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout">
+         <item>
+          <widget class="QListWidget" name="AudioSources"/>
+         </item>
+         <item>
+          <widget class="AudioSettingsList" name="AudioSettingsList" native="true">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
     </widget>
    </item>
   </layout>
@@ -106,6 +202,12 @@
    <class>WindowSettingsList</class>
    <extends>QWidget</extends>
    <header>src.UI.Settings.WindowSettingsList</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>AudioSettingsList</class>
+   <extends>QWidget</extends>
+   <header>audiosettingslist.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>

@@ -6,6 +6,7 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from src.Media.Audio import AudioStreamData
+from src.Media.ClipInfo import AudioTrackInfo
 from src.UI.Editor.AudioTrack import AudioTrack
 
 
@@ -26,8 +27,12 @@ class AudioTracks(QWidget):
         self._duration: int = 0
 
     def tracks(self) -> list[AudioTrack]:
-        """The current tracks in stream order."""
+        """Every track in stream order, including hidden (unused) ones (the list index is the stream index)."""
         return list(self._tracks)
+
+    def visibleTracks(self) -> list[AudioTrack]:
+        """The tracks that are shown, played and exported: those that had audio at some point."""
+        return [t for t in self._tracks if not t.unused]
 
     def _box(self) -> QVBoxLayout:
         """The layout, created on first use if the Designer form did not add one."""
@@ -45,14 +50,21 @@ class AudioTracks(QWidget):
             track.deleteLater()
         self._tracks = []
 
-    def setStreams(self, names: list[str], duration: int) -> None:
+    def setStreams(
+        self, names: list[str], duration: int, info: Optional[list[AudioTrackInfo]] = None, nominal_s: Optional[float] = None
+    ) -> None:
         """Replace the tracks with empty ones, one per stream name.
 
-        Waveforms appear as ``setStreamData`` is called.
+        Waveforms appear as ``setStreamData`` is called. With ``info`` (the clip's
+        recorded device connections) a track whose device never connected is hidden,
+        and the sections with no device are marked.
 
         Args:
             names: Stream titles; empty string where unknown.
             duration: Video length in ms.
+            info: Per-track connection info in stream order. Ignored if its length
+                differs from ``names``.
+            nominal_s: The clip duration the connection spans were recorded against.
         """
         self.clear()
         self._duration = duration
@@ -60,6 +72,11 @@ class AudioTracks(QWidget):
             track = AudioTrack(index, name, self)
             track.setDuration(duration)
             track.changed.connect(self.changed)
+            if info is not None and len(info) == len(names):
+                track.setDisconnected(
+                    [(round(g.start_s * 1000), round(g.end_s * 1000)) for g in info[index].gaps(duration / 1000, nominal_s)]
+                )
+                track.setUnused(not info[index].everConnected)
             self._box().addWidget(track)
             self._tracks.append(track)
 

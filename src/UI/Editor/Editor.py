@@ -1,5 +1,9 @@
 """Video editor panel."""
 
+import os
+import secrets
+import string
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -8,8 +12,11 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QWidget
 
 from src.Media.Audio import AudioStreamData, decodeAudioStream
+from src.Configuration.Config import Config
+from src.Media.ClipInfo import AudioTrackInfo, ClipInfo, TimeSpan, metadataTags, newClipId, readInfo
 from src.Media.Export import FORMATS, ExportTrack, exportClip
 from src.Media.Probe import MediaInfo, probe
+from src.Recorder.Clipper import safeName
 from src.UI.Editor.AudioMixer import AudioMixer
 from src.UI.Templates.Editor import Ui_Editor
 
@@ -32,17 +39,21 @@ class AudioLoader(QThread):
     failed = Signal(str)
     """Decoding failed; the message."""
 
-    def __init__(self, path: str, names: list[str], parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self, path: str, names: list[str], skip: frozenset[int] = frozenset(), parent: Optional[QWidget] = None
+    ) -> None:
         """Create the loader.
 
         Args:
             path: Media file path.
             names: Stream titles, one per audio stream.
+            skip: Stream indexes not to decode (tracks that never had audio).
             parent: Optional Qt parent.
         """
         super().__init__(parent)
         self._path: str = path
         self._names: list[str] = names
+        self._skip: frozenset[int] = skip
         self._cancelled: bool = False
 
     def cancel(self) -> None:
@@ -53,6 +64,8 @@ class AudioLoader(QThread):
         """Decode each stream and emit it."""
         try:
             for index, name in enumerate(self._names):
+                if index in self._skip:
+                    continue
                 data = decodeAudioStream(self._path, index, name, lambda: self._cancelled)
                 if data is None:
                     return
@@ -62,7 +75,11 @@ class AudioLoader(QThread):
 
 
 class ExportWorker(QThread):
-    """Runs ``exportClip`` off the UI thread."""
+    """Runs ``exportClip`` off the UI thread.
+
+    With ``final`` the clip is written to ``dest`` first and then renamed over
+    ``final``, so a failed save never damages the file it would replace.
+    """
 
     succeeded = Signal(str)
     """Export finished; the output path."""
@@ -71,27 +88,44 @@ class ExportWorker(QThread):
     """Export failed; the message."""
 
     def __init__(
-        self, source: str, dest: str, startMs: int, endMs: int, tracks: list[ExportTrack], parent: Optional[QWidget] = None
+        self,
+        source: str,
+        dest: str,
+        startMs: int,
+        endMs: int,
+        tracks: list[ExportTrack],
+        metadata: Optional[dict[str, str]] = None,
+        final: Optional[str] = None,
+        parent: Optional[QWidget] = None,
     ) -> None:
         """Create the worker.
 
         Args:
             source: Input media path.
-            dest: Output path.
+            dest: Output path (a temporary file when ``final`` is given).
             startMs: Clip start in ms.
             endMs: Clip end in ms.
             tracks: Audio tracks to write.
+            metadata: Container tags to write.
+            final: If given, ``dest`` is renamed to this path after a successful export.
             parent: Optional Qt parent.
         """
         super().__init__(parent)
         self._args = (source, dest, startMs, endMs, tracks)
+        self._metadata: Optional[dict[str, str]] = metadata
+        self._final: Optional[str] = final
 
     def run(self) -> None:
         """Export and report the result."""
+        dest: str = self._args[1]
         try:
-            exportClip(*self._args)
-            self.succeeded.emit(self._args[1])
+            exportClip(*self._args, metadata=self._metadata)
+            if self._final is not None:
+                os.replace(dest, self._final)
+            self.succeeded.emit(self._final or dest)
         except Exception as error:  # noqa: BLE001 - reported to the user
+            if self._final is not None:
+                Path(dest).unlink(missing_ok=True)
             self.failed.emit(str(error))
 
 
@@ -101,7 +135,16 @@ class Editor(QWidget, Ui_Editor):
     Import loads one file into the player, tracks and mixer. Export asks for a
     destination, adds the format's extension if missing, and writes the region
     between the start and end tabs with the unmuted audio tracks.
+
+    Save replaces the loaded clip (only clips inside the ``Clips`` folder) with that
+    region and mix. Save New writes the same to ``Clips/Exports/Clip_<name>_<ID>``. Both store
+    updated clip information in the file.
+
+    Signals:
+        clipWritten(str): A file was saved or exported; its path.
     """
+
+    clipWritten = Signal(str)
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         """Create the panel.
@@ -113,19 +156,21 @@ class Editor(QWidget, Ui_Editor):
         self.setupUi(self)
         self._source: Optional[str] = None
         self._info: Optional[MediaInfo] = None
+        self._clipInfo: Optional[ClipInfo] = None
         self._loader: Optional[AudioLoader] = None
         self._exporter: Optional[ExportWorker] = None
+        self._reloadAfter: bool = False
         self._lastDir: str = str(Path.home())
         self._mixer = AudioMixer(self)
 
         self.PlayBackMode.addItems(PLAYBACK_MODES)
-        self.Export.setEnabled(False)
-        self.Save.setEnabled(False)
-        self.SaveNew.setEnabled(False)
+        self._updateButtons()
         self.VideoTrack.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
 
         self.Import.clicked.connect(self.importClip)
         self.Export.clicked.connect(self.exportCurrent)
+        self.Save.clicked.connect(self.saveClip)
+        self.SaveNew.clicked.connect(self.saveNew)
         self.PlayBackMode.currentIndexChanged.connect(self._onModeChanged)
         self.Player.positionChanged.connect(self._onPlayerPosition)
         self.Player.playingChanged.connect(self._onPlayingChanged)
@@ -171,13 +216,22 @@ class Editor(QWidget, Ui_Editor):
         self._syncFormat(Path(path).suffix)
         self.Player.load(path)
         self.VideoTrack.setDuration(info.durationMs)
-        self.AudioTracks.setStreams(info.audioNames, info.durationMs)
-        self._mixer.setTracks(self.AudioTracks.tracks())
+        self._clipInfo = readInfo(Path(path))
+        if self._clipInfo is not None:
+            self.Name.setText(self._clipInfo.name)
+        self.AudioTracks.setStreams(
+            info.audioNames,
+            info.durationMs,
+            self._clipInfo.audio if self._clipInfo is not None else None,
+            self._clipInfo.duration_s if self._clipInfo is not None else None,
+        )
+        self._mixer.setTracks(self.AudioTracks.visibleTracks())
         self._mixer.pause()
         self._onModeChanged()
-        self.Export.setEnabled(True)
+        self._updateButtons()
         if info.audioNames:
-            self._loader = AudioLoader(path, info.audioNames, self)
+            skip: frozenset[int] = frozenset(t.index for t in self.AudioTracks.tracks() if t.unused)
+            self._loader = AudioLoader(path, info.audioNames, skip, self)
             self._loader.streamLoaded.connect(self.AudioTracks.setStreamData)
             self._loader.failed.connect(lambda message: QMessageBox.warning(self, "Audio failed", message))
             self._loader.start()
@@ -223,13 +277,132 @@ class Editor(QWidget, Ui_Editor):
         self._lastDir = str(Path(path).parent)
         self.Name.setText(Path(path).stem)
 
-        tracks: list[ExportTrack] = [
-            ExportTrack(t.data, t.snapshot(), t.displayName)
-            for t in self.AudioTracks.tracks()
+        self._runExport(path, self._buildInfo(newClipId(self._clipsRoot()), self.Name.text().strip() or "Clip"))
+
+    def saveClip(self) -> None:
+        """Replace the loaded clip with the selected region and mix, after confirmation."""
+        if self._source is None or self._exporter is not None or not self._isManaged():
+            return
+        answer = QMessageBox.question(
+            self,
+            "Save clip",
+            "Replace this clip with the selected region and audio settings?\nThe original footage outside the region is lost.",
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        source: Path = Path(self._source)
+        name: str = self.Name.text().strip() or (self._clipInfo.name if self._clipInfo else source.stem)
+        temp: Path = source.with_name(source.stem + ".part" + source.suffix)
+        clipId: str = self._clipInfo.id if self._clipInfo is not None else newClipId(self._clipsRoot())
+        self._runExport(str(temp), self._buildInfo(clipId, name), final=str(source), reload=True)
+
+    def saveNew(self) -> None:
+        """Write the selected region and mix to ``Clips/Exports/Clip_<name>_<ID>.<format>``."""
+        if self._source is None or self._exporter is not None:
+            return
+        name: str = safeName(self.Name.text().strip() or "Clip")
+        folder: Path = Config.getSettings().exportDir
+        suffix: str = self._comboSuffix()
+        target: Path = folder / self._exportName(name, suffix)
+        while target.exists():
+            target = folder / self._exportName(name, suffix)
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            QMessageBox.warning(self, "Save failed", f"Could not create {folder}:\n{error}")
+            return
+        self._runExport(str(target), self._buildInfo(newClipId(self._clipsRoot()), target.stem))
+
+    @staticmethod
+    def _exportName(name: str, suffix: str) -> str:
+        """Return an export file name ``Clip_<name>_<ID>.<format>`` with a random 3 character ID.
+
+        Args:
+            name: Sanitised clip name.
+            suffix: Extension with dot.
+        """
+        tag: str = "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(3))
+        return f"Clip_{name}_{tag}{suffix}"
+
+    def _clipsRoot(self) -> Path:
+        """The ``Clips`` folder of the configured video location."""
+        return Config.getSettings().storage_root / "Clips"
+
+    def _isManaged(self) -> bool:
+        """True if the loaded file lies inside the ``Clips`` folder, so Save may replace it."""
+        if self._source is None:
+            return False
+        try:
+            Path(self._source).resolve().relative_to(self._clipsRoot().resolve())
+        except ValueError:
+            return False
+        return True
+
+    def _updateButtons(self) -> None:
+        """Enable Export, Save and Save New to match the loaded file and any running export."""
+        idle: bool = self._source is not None and self._exporter is None
+        self.Export.setEnabled(idle)
+        self.SaveNew.setEnabled(idle)
+        self.Save.setEnabled(idle and self._isManaged())
+        self.Save.setToolTip("" if self._isManaged() else "Only clips in the Clips folder can be replaced. Use Save New.")
+
+    def _exportTracks(self) -> list[tuple[int, ExportTrack]]:
+        """The audio tracks to write, as ``(stream index, track)``: shown, decoded and not muted."""
+        return [
+            (t.index, ExportTrack(t.data, t.snapshot(), t.displayName))
+            for t in self.AudioTracks.visibleTracks()
             if t.data is not None and not t.muted
         ]
-        self.Export.setEnabled(False)
-        self._exporter = ExportWorker(self._source, path, self.VideoTrack.start, self.VideoTrack.end, tracks, self)
+
+    def _buildInfo(self, clipId: str, name: str) -> ClipInfo:
+        """Build the clip information for the region about to be written.
+
+        Args:
+            clipId: ID of the written clip.
+            name: Name of the written clip.
+
+        Returns:
+            Information derived from the loaded clip's, or new information for a file without any.
+        """
+        keep: list[int] = [index for index, _track in self._exportTracks()]
+        startMs, endMs = self.VideoTrack.start, self.VideoTrack.end
+        if self._clipInfo is not None:
+            return self._clipInfo.trimmed(startMs, endMs, keep, name, clipId)
+        assert self._info is not None
+        seconds: float = (endMs - startMs) / 1000
+        now: datetime = datetime.now(timezone.utc)
+        names: list[str] = self._info.audioNames
+        return ClipInfo(
+            id=clipId,
+            name=name,
+            start=now - timedelta(seconds=seconds),
+            created=now,
+            duration_s=seconds,
+            game="Imported",
+            audio=[
+                AudioTrackInfo(name=names[i] or f"Track {i + 1}", connected=[TimeSpan(start_s=0, end_s=seconds)]) for i in keep
+            ],
+            width=self._info.width,
+            height=self._info.height,
+            fps=round(self._info.fps),
+        )
+
+    def _runExport(self, dest: str, info: ClipInfo, final: Optional[str] = None, reload: bool = False) -> None:
+        """Start a background export of the selected region.
+
+        Args:
+            dest: Output path (a temporary file when ``final`` is given).
+            info: Clip information to store in the output.
+            final: Path to rename ``dest`` to after success.
+            reload: Load the written file into the editor afterwards.
+        """
+        assert self._source is not None
+        tracks: list[ExportTrack] = [track for _index, track in self._exportTracks()]
+        self._reloadAfter: bool = reload
+        self._exporter = ExportWorker(
+            self._source, dest, self.VideoTrack.start, self.VideoTrack.end, tracks, metadataTags(info), final, self
+        )
+        self._updateButtons()
         self._exporter.succeeded.connect(self._onExported)
         self._exporter.failed.connect(self._onExportFailed)
         self._exporter.finished.connect(self._onExportFinished)
@@ -241,7 +414,11 @@ class Editor(QWidget, Ui_Editor):
         Args:
             path: Output path.
         """
-        QMessageBox.information(self, "Export complete", f"Saved:\n{path}")
+        self.clipWritten.emit(path)
+        if self._reloadAfter:
+            self.loadFile(path)
+        else:
+            QMessageBox.information(self, "Export complete", f"Saved:\n{path}")
 
     def _onExportFailed(self, message: str) -> None:
         """Tell the user an export failed.
@@ -256,7 +433,7 @@ class Editor(QWidget, Ui_Editor):
         if self._exporter is not None:
             self._exporter.deleteLater()
             self._exporter = None
-        self.Export.setEnabled(self._source is not None)
+        self._updateButtons()
 
     def togglePlay(self) -> None:
         """Play or pause. In clip modes, playing from outside the clip jumps to its start."""

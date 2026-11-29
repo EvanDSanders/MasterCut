@@ -55,6 +55,36 @@ RED: QColor = QColor(220, 40, 40)
 """Playhead and hatch color."""
 
 
+HATCH_SLOPE: float = 4 / 3
+"""Horizontal run of a hatch line per unit of its height."""
+
+
+def paintHatch(painter: QPainter, left: float, right: float, top: float, bottom: float, anchor: float, color: QColor = RED) -> None:
+    """Draw diagonal hatch lines in a rectangle.
+
+    Lines rise to the right, are ``HATCH_SPACING`` apart and are phased from
+    ``anchor``, so neighbouring hatched areas of different widgets line up.
+
+    Args:
+        painter: Active painter.
+        left: Rectangle left edge.
+        right: Rectangle right edge.
+        top: Rectangle top edge.
+        bottom: Rectangle bottom edge.
+        anchor: X coordinate the line phase is measured from.
+        color: Line color.
+    """
+    painter.save()
+    painter.setClipRect(QRectF(left, top, right - left, bottom - top), Qt.ClipOperation.IntersectClip)
+    painter.setPen(QPen(color, 1))
+    run: float = (bottom - top) * HATCH_SLOPE
+    x: float = anchor + math.floor((left - run - anchor) / HATCH_SPACING) * HATCH_SPACING
+    while x < right:
+        painter.drawLine(QPointF(x, bottom), QPointF(x + run, top))
+        x += HATCH_SPACING
+    painter.restore()
+
+
 class VideoTrack(QWidget):
     """Slider bar with a start tab, an end tab and a playhead.
 
@@ -260,15 +290,8 @@ class VideoTrack(QWidget):
             if right <= left:
                 continue
             painter.fillRect(QRectF(left, bar.top(), right - left, BAR_HEIGHT), gray)
-            painter.save()
-            painter.setClipRect(QRectF(left, bar.top(), right - left, hatchBottom - bar.top()), Qt.ClipOperation.IntersectClip)
-            painter.setPen(QPen(RED, 1))
             anchor: float = bar.left() if left == bar.left() else bar.right()
-            x: float = anchor + math.floor((left - BAR_HEIGHT - anchor) / HATCH_SPACING) * HATCH_SPACING
-            while x < right:
-                painter.drawLine(QPointF(x, hatchBottom), QPointF(x + BAR_HEIGHT, bar.top()))
-                x += HATCH_SPACING
-            painter.restore()
+            paintHatch(painter, left, right, bar.top(), hatchBottom, anchor)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         if xs > bar.left():
             quarterRect = QRectF(bar.left(), hatchBottom, xs - bar.left(), quarter)

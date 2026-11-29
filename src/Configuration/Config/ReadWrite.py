@@ -7,7 +7,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from src.Configuration.Config.Config import CONFIG, CONFIG_VERSION
+from src.Configuration.Config.Config import CONFIG, CONFIG_VERSION, AudioRule
+from src.Configuration.DataTypes.RecordingSettings import RecordingSettings
 from src.Configuration.DataTypes.Window import Window
 
 log: logging.Logger = logging.getLogger(__name__)
@@ -22,12 +23,16 @@ class ConfigFile(BaseModel):
     Attributes:
         version: Schema version.
         windows: Configured window rules.
+        audio: Configured audio rules, in track order.
+        settings: Recording, storage and hotkey settings.
     """
 
     model_config = ConfigDict(extra="ignore")
 
     version: int = CONFIG_VERSION
     windows: list[Window] = Field(default_factory=list)
+    audio: list[AudioRule] = Field(default_factory=list)
+    settings: RecordingSettings = Field(default_factory=RecordingSettings)
 
 
 def getConfigPath() -> Path:
@@ -56,7 +61,12 @@ def save(path: Path | None = None) -> bool:
     target: Path = path or getConfigPath()
     tmp: Path = target.with_name(target.name + ".tmp")
     try:
-        data: ConfigFile = ConfigFile(version=CONFIG["version"], windows=CONFIG["windows"])
+        data: ConfigFile = ConfigFile(
+            version=CONFIG["version"],
+            windows=CONFIG["windows"],
+            audio=CONFIG["audio"],
+            settings=CONFIG["settings"],
+        )
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp.write_text(data.model_dump_json(indent=2), encoding="utf-8")
         os.replace(tmp, target)
@@ -95,4 +105,6 @@ def load(path: Path | None = None) -> bool:
         return False
     CONFIG["version"] = data.version
     CONFIG["windows"] = data.windows
+    CONFIG["audio"] = data.audio
+    CONFIG["settings"] = data.settings
     return True

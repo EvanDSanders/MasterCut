@@ -9,6 +9,11 @@ from pydantic import ValidationError
 from src.Configuration.DataTypes.Window import MatchType, Window
 from src.UI.Templates.WindowSetting import Ui_WindowSetting
 
+STATE_NONE: str = ""
+STATE_RECORDING: str = "recording"
+STATE_MATCHED: str = "matched"
+"""Values of the ``state`` style property: no match, recorded window, matched but not recorded."""
+
 MATCH_TYPES: list[MatchType] = ["class", "substring", "glob", "regex"]
 """Match types in the same order as the ``MatchType`` combo box items."""
 
@@ -17,7 +22,9 @@ class WindowSetting(QWidget, Ui_WindowSetting):
     """Widget that edits one ``Window`` in place.
 
     Invalid edits are rejected and the widget reverts to the stored values.
-    While ``detected`` the whole row is tinted orange by the theme (``WindowSetting.css.py``).
+    The row is tinted by its ``state`` through the theme (``WindowSetting.css.py``):
+    red while its window is the one being recorded, yellow while it matches a window
+    that is not being recorded.
 
     Signals:
         edited(Window): The rule was changed.
@@ -37,7 +44,7 @@ class WindowSetting(QWidget, Ui_WindowSetting):
         super().__init__(parent)
         self.setupUi(self)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setProperty("detected", False)
+        self.setProperty("state", STATE_NONE)
         self._rule: Window = window
         self._refresh()
         self.Name.editingFinished.connect(self._onChanged)
@@ -51,15 +58,15 @@ class WindowSetting(QWidget, Ui_WindowSetting):
         """The rule this widget edits."""
         return self._rule
 
-    def setDetected(self, detected: bool) -> None:
-        """Tint the row orange while its window is detected.
+    def setState(self, state: str) -> None:
+        """Tint the row according to its detection state.
 
         Args:
-            detected: True if the rule currently matches the focused window.
+            state: ``STATE_NONE``, ``STATE_RECORDING`` or ``STATE_MATCHED``.
         """
-        if self.property("detected") == detected:
+        if self.property("state") == state:
             return
-        self.setProperty("detected", detected)
+        self.setProperty("state", state)
         self.style().unpolish(self)
         self.style().polish(self)
 

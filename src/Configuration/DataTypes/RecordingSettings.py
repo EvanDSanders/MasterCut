@@ -1,0 +1,66 @@
+"""Validated recording, storage and hotkey settings."""
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+RAM_CHOICES_MB: tuple[int, ...] = (1024, 2048, 4096)
+HEIGHT_CHOICES: tuple[int, ...] = (720, 1080)
+FPS_CHOICES: tuple[int, ...] = (30, 60)
+BITRATE_CHOICES_MBPS: tuple[int, ...] = (4, 8, 12)
+CLIP_DURATION_CHOICES_S: tuple[int, ...] = (15, 30, 60, 180)
+HISTORY_MAX_S: int = 7200
+"""Largest rolling history: two hours."""
+
+DEFAULT_STORAGE_ROOT: Path = Path.home() / "Videos" / "MasterCut"
+"""Default folder holding ``Buffer/`` and ``Clips/``."""
+
+
+class RecordingSettings(BaseModel):
+    """Everything configurable about recording that is not a window or audio rule.
+
+    Attributes:
+        ram_limit_mb: Memory budget for the capture pipeline, in MB.
+        height: Output height in pixels (width follows the source aspect ratio).
+        fps: Capture frame rate.
+        bitrate_mbps: Nominal video bitrate in Mb/s.
+        clip_duration_s: Length of a saved clip, in seconds.
+        clip_delay_s: Seconds to wait after Take Clip before the clip is cut.
+        history_s: Seconds of rolling buffer kept on disk.
+        chunk_s: Length of one buffer chunk, in seconds (1-5).
+        audio_check_s: Seconds between audio device rescans while recording.
+        storage_root: Folder holding ``Buffer/`` and ``Clips/``.
+        hotkey: Global Take Clip shortcut in ``pynput`` syntax, e.g. ``<ctrl>+<alt>+c``.
+        monitoring_enabled: Whether automatic recording is armed (the MasterCut Enabled checkbox).
+    """
+
+    model_config = ConfigDict(extra="ignore", validate_assignment=True)
+
+    ram_limit_mb: Literal[1024, 2048, 4096] = 2048
+    height: Literal[720, 1080] = 1080
+    fps: Literal[30, 60] = 30
+    bitrate_mbps: Literal[4, 8, 12] = 8
+    clip_duration_s: Literal[15, 30, 60, 180] = 30
+    clip_delay_s: int = Field(default=0, ge=0, le=60)
+    history_s: int = Field(default=3600, ge=60, le=HISTORY_MAX_S)
+    chunk_s: int = Field(default=2, ge=1, le=5)
+    audio_check_s: int = Field(default=5, ge=1, le=60)
+    storage_root: Path = DEFAULT_STORAGE_ROOT
+    hotkey: str = Field(default="<ctrl>+<alt>+c", min_length=1)
+    monitoring_enabled: bool = False
+
+    @property
+    def bufferDir(self) -> Path:
+        """Folder of rolling buffer chunks: ``<storage_root>/Buffer``."""
+        return self.storage_root / "Buffer"
+
+    @property
+    def appClipsDir(self) -> Path:
+        """Folder of captured clips by game: ``<storage_root>/Clips/Apps``."""
+        return self.storage_root / "Clips" / "Apps"
+
+    @property
+    def exportDir(self) -> Path:
+        """Folder of user exports: ``<storage_root>/Clips/Exports``."""
+        return self.storage_root / "Clips" / "Exports"

@@ -20,6 +20,7 @@ IMPORT_MODULES: dict[str, str] = {
     "library": "src.UI.Library.Library",
     "settings": "src.UI.Settings.Settings",
     "windowsettingslist": "src.UI.Settings.WindowSettingsList",
+    "audiosettingslist": "src.UI.Settings.AudioSettingsList",
     "editortrack": "src.UI.Editor.VideoTrack",
     "audiotracklist": "src.UI.Editor.AudioTrack",
     "audiotracks": "src.UI.Editor.AudioTracks",
