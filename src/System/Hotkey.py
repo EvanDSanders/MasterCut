@@ -1,10 +1,11 @@
 """Global keyboard shortcut using ``pynput``, usable while another application has focus."""
 
+from __future__ import annotations
+
 import logging
 from typing import Optional
 
 from PySide6.QtCore import QObject, Signal
-from pynput import keyboard
 
 log: logging.Logger = logging.getLogger(__name__)
 
@@ -49,6 +50,7 @@ class Hotkey(QObject):
         if hotkey == self._current and self._listener is not None:
             return None
         try:
+            from pynput import keyboard
             keyboard.HotKey.parse(hotkey)
             listener: keyboard.GlobalHotKeys = keyboard.GlobalHotKeys({hotkey: self.triggered.emit})
             listener.start()

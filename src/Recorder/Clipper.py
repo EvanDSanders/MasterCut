@@ -61,7 +61,7 @@ def assemble(chunks: list[Chunk], info: ClipInfo, dest: Path) -> Path:
     tmp: Path = dest.with_name(dest.stem + ".part.mkv")
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as listing:
         for chunk in chunks:
-            listing.write("file '" + str(chunk.path).replace("'", "'\\''") + "'\n")
+            listing.write("file '" + chunk.path.resolve().as_posix().replace("'", "'\\''") + "'\n")
     try:
         command: list[str] = [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",

@@ -1,3 +1,14 @@
 @echo off
 cd /d "%~dp0"
-python -m src.MasterCut %*
+if not exist ".venv\Scripts\python.exe" (
+    python -m venv .venv
+    if errorlevel 1 goto failed
+)
+".venv\Scripts\python.exe" -m pip install -r requirements.txt
+if errorlevel 1 goto failed
+".venv\Scripts\python.exe" -m src.MasterCut %*
+if errorlevel 1 goto failed
+exit /b 0
+:failed
+pause
+exit /b 1

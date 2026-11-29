@@ -36,7 +36,7 @@ class DisplayTests(unittest.TestCase):
         original = dict(Config.CONFIG)
         Config.CONFIG.update(deepcopy(original))
         self.addCleanup(self._restoreConfig, original)
-        folder = tempfile.TemporaryDirectory(dir="/tmp/opencode")
+        folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.configPath = Path(folder.name) / "settings.json"
         location = patch.object(ReadWrite, "getConfigPath", return_value=self.configPath)

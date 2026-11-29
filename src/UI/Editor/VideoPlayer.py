@@ -1,5 +1,8 @@
 """Video playback widget built on QMediaPlayer."""
 
+import os
+import sys
+from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import QUrl, Signal
@@ -27,6 +30,10 @@ class VideoPlayer(QWidget):
             parent: Optional Qt parent.
         """
         super().__init__(parent)
+        if sys.platform.startswith("linux") and "PIPEWIRE_REMOTE" not in os.environ:
+            runtime = os.getenv("PIPEWIRE_RUNTIME_DIR") or os.getenv("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+            if not (Path(runtime) / "pipewire-0").is_socket():
+                os.environ.setdefault("QT_AUDIO_BACKEND", "pulseaudio")
         self._video = QVideoWidget(self)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

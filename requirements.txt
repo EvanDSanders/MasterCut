@@ -1,6 +1,11 @@
 PySide6
 pydantic
-python-xlib
+python-xlib; sys_platform == "linux"
 av
 numpy
 pynput
+windows-capture==2.0.1; sys_platform == "win32"
+mss>=10,<11; sys_platform == "win32"
+sinary-winaudio==0.1.0; sys_platform == "win32"
+SoundCard>=0.4.5,<0.5; sys_platform == "win32"
+psutil>=5.9,<8; sys_platform == "win32"

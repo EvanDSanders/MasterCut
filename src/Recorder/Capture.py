@@ -1,10 +1,11 @@
 """Capture thread: pulls frames from a source and feeds the encoder."""
 
 import os
+import sys
 import threading
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Protocol
 
 import av
 import numpy as np
@@ -14,6 +15,10 @@ from src.Configuration.DataTypes.RecordingSettings import RecordingSettings
 from src.Recorder.AudioFeeder import AudioFeeder, AudioSource
 from src.Recorder.Encoder import AudioSlot, Encoder, buildCommand, canvasSize
 from src.Recorder.WindowProvider import Frame, FrameSource
+
+
+class AudioInput(Protocol):
+    def setSource(self, source: Optional[AudioSource]) -> None: ...
 
 
 class FrameComposer:
@@ -138,7 +143,7 @@ class CaptureThread(QThread):
         self._settings: RecordingSettings = settings.model_copy()
         self._audioNames: list[str] = list(audioNames)
         self._audioSources: list[Optional[AudioSource]] = list(audioSources)
-        self._feeders: list[AudioFeeder] = []
+        self._feeders: list[AudioInput] = []
         self._directory: Path = directory
         self._lock: threading.Lock = threading.Lock()
         self._pending: Optional[FrameSource] = source
@@ -177,7 +182,7 @@ class CaptureThread(QThread):
         """
         with self._lock:
             self._audioSources = list(sources)
-            feeders: list[AudioFeeder] = list(self._feeders)
+            feeders = list(self._feeders)
         if len(sources) == len(feeders):
             for feeder, source in zip(feeders, sources):
                 feeder.setSource(source)
@@ -189,26 +194,32 @@ class CaptureThread(QThread):
     def run(self) -> None:
         """Start ffmpeg, then grab, fit and write frames until stopped."""
         self._directory.mkdir(parents=True, exist_ok=True)
-        encoder: Optional[Encoder] = None
+        encoder = None
         source: Optional[FrameSource] = None
         readEnds: list[int] = []
+        pipes: list[AudioFeeder] = []
         try:
-            slots: list[AudioSlot] = []
-            for name in self._audioNames:
-                read, write = os.pipe()
-                readEnds.append(read)
-                slots.append(AudioSlot(name, read))
-                self._feeders.append(
-                    AudioFeeder(write, name, lambda connected, when, i=len(slots) - 1: self.audioState.emit(i, connected, when))
-                )
-            encoder = Encoder(buildCommand(self._settings, slots, self.sessionMs, self._directory), tuple(readEnds))
-            for read in readEnds:
-                os.close(read)
-            readEnds = []
+            if sys.platform == "win32":
+                from src.Platforms.Windows.BufferEncoder import BufferEncoder
+                encoder = BufferEncoder(self._settings, self._audioNames, self.sessionMs, self._directory, self.audioState.emit)
+                inputs = encoder.inputs
+            else:
+                slots: list[AudioSlot] = []
+                for i, name in enumerate(self._audioNames):
+                    read, write = os.pipe()
+                    readEnds.append(read)
+                    slots.append(AudioSlot(name, read))
+                    pipes.append(AudioFeeder(write, name, lambda connected, when, i=i: self.audioState.emit(i, connected, when)))
+                encoder = Encoder(buildCommand(self._settings, slots, self.sessionMs, self._directory), tuple(readEnds))
+                for read in readEnds:
+                    os.close(read)
+                readEnds.clear()
+                inputs = pipes
             with self._lock:
-                initial: list[Optional[AudioSource]] = list(self._audioSources)
-            for feeder, audioSource in zip(self._feeders, initial):
-                feeder.setSource(audioSource)
+                self._feeders = inputs
+                for feeder, audioSource in zip(inputs, self._audioSources):
+                    feeder.setSource(audioSource)
+            for feeder in pipes:
                 feeder.start()
             self._encoderPid = encoder.pid
             composer: FrameComposer = FrameComposer(*canvasSize(self._settings))
@@ -247,15 +258,18 @@ class CaptureThread(QThread):
                 os.close(read)
             if source is not None:
                 source.close()
-            for feeder in self._feeders:
+            for feeder in pipes:
                 feeder.stop()
-            for feeder in self._feeders:
+            for feeder in pipes:
                 if feeder.is_alive():
                     feeder.join(2)
                 else:
                     feeder.closePipe()
             if encoder is not None:
-                encoder.close()
+                try:
+                    encoder.close()
+                except Exception as exc:
+                    self.failed.emit(f"Could not finish the buffer: {exc}")
             with self._lock:
                 if self._pending is not None:
                     self._pending.close()

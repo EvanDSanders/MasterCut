@@ -1,5 +1,6 @@
 """Rolling buffer of MKV chunks on disk. Qt-free."""
 
+from collections import Counter
 import math
 import re
 import time
@@ -37,7 +38,7 @@ class Buffer:
     recording and is never selected for a clip.
     """
 
-    def __init__(self, directory: Path, chunkSeconds: int, historySeconds: int) -> None:
+    def __init__(self, directory: Path, chunkSeconds: int, historySeconds: int, pins: Optional[Counter] = None) -> None:
         """Create the buffer view.
 
         Args:
@@ -48,7 +49,7 @@ class Buffer:
         self.directory: Path = directory
         self.chunkSeconds: int = chunkSeconds
         self.historySeconds: int = historySeconds
-        self._pinned: set[Path] = set()
+        self._pinned = pins if pins is not None else Counter()
 
     def ensure(self) -> None:
         """Create the folder if it does not exist."""
@@ -105,7 +106,11 @@ class Buffer:
 
     def unpin(self, chunks: Iterable[Chunk]) -> None:
         """Release chunks protected by ``pin``."""
-        self._pinned.difference_update(c.path for c in chunks)
+        for chunk in chunks:
+            if self._pinned[chunk.path] <= 1:
+                self._pinned.pop(chunk.path, None)
+            else:
+                self._pinned[chunk.path] -= 1
 
     def prune(self, now: Optional[float] = None) -> list[Path]:
         """Delete chunks older than the history length, except pinned ones.

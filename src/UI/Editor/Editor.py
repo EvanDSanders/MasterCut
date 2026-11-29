@@ -144,6 +144,7 @@ class Editor(QWidget, Ui_Editor):
         clipWritten(str): A file was saved or exported; its path.
     """
 
+    imported = Signal(str)
     clipWritten = Signal(str)
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
@@ -177,7 +178,7 @@ class Editor(QWidget, Ui_Editor):
         self.VideoTrack.seekRequested.connect(self._onSeekRequested)
         self.VideoTrack.startChanged.connect(self._onRegionChanged)
         self.VideoTrack.endChanged.connect(self._onRegionChanged)
-        QApplication.instance().aboutToQuit.connect(self._stopLoader)
+        QApplication.instance().aboutToQuit.connect(self.shutdown)
         shortcut = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
         shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         shortcut.activated.connect(self.togglePlay)
@@ -190,8 +191,8 @@ class Editor(QWidget, Ui_Editor):
     def importClip(self) -> None:
         """Ask the user for one video file and load it."""
         path, _ = QFileDialog.getOpenFileName(self, "Import clip", self._lastDir, VIDEO_FILTER)
-        if path:
-            self.loadFile(path)
+        if path and self.loadFile(path):
+            self.imported.emit(path)
 
     def loadFile(self, path: str) -> bool:
         """Load a video into the editor.
@@ -232,16 +233,33 @@ class Editor(QWidget, Ui_Editor):
         if info.audioNames:
             skip: frozenset[int] = frozenset(t.index for t in self.AudioTracks.tracks() if t.unused)
             self._loader = AudioLoader(path, info.audioNames, skip, self)
-            self._loader.streamLoaded.connect(self.AudioTracks.setStreamData)
-            self._loader.failed.connect(lambda message: QMessageBox.warning(self, "Audio failed", message))
+            self._loader.streamLoaded.connect(self._audioReady)
+            self._loader.failed.connect(self._audioFailed)
             self._loader.start()
         return True
+
+    def _audioReady(self, data):
+        if self.sender() is self._loader:
+            self.AudioTracks.setStreamData(data)
+            self._updateButtons()
+
+    def _audioFailed(self, message):
+        if self.sender() is self._loader:
+            QMessageBox.warning(self, "Audio failed", message)
+
+    def shutdown(self):
+        self._stopLoader()
+        self.Player.clear()
+        self._mixer.pause()
+        if self._exporter is not None:
+            self._exporter.wait()
 
     def _stopLoader(self) -> None:
         """Cancel and wait for a running audio loader."""
         if self._loader is not None:
             self._loader.cancel()
             self._loader.wait()
+            self._loader.deleteLater()
             self._loader = None
 
     def _syncFormat(self, suffix: str) -> None:
@@ -266,6 +284,8 @@ class Editor(QWidget, Ui_Editor):
         selected: str = next(label for label, ext in filters.items() if ext == self._comboSuffix())
         name: str = self.Name.text().strip() or "Clip"
         default: str = str(Path(self._lastDir) / (name if Path(name).suffix.lower() in FORMATS else name + self._comboSuffix()))
+        if Path(default).resolve() == Path(self._source).resolve():
+            default = str(Path(default).with_stem(Path(default).stem + "-trim"))
         path, chosen = QFileDialog.getSaveFileName(self, "Export clip", default, ";;".join(filters), selected)
         if not path:
             return
@@ -294,6 +314,8 @@ class Editor(QWidget, Ui_Editor):
         name: str = self.Name.text().strip() or (self._clipInfo.name if self._clipInfo else source.stem)
         temp: Path = source.with_name(source.stem + ".part" + source.suffix)
         clipId: str = self._clipInfo.id if self._clipInfo is not None else newClipId(self._clipsRoot())
+        self.Player.clear()
+        self._mixer.pause()
         self._runExport(str(temp), self._buildInfo(clipId, name), final=str(source), reload=True)
 
     def saveNew(self) -> None:
@@ -340,7 +362,8 @@ class Editor(QWidget, Ui_Editor):
 
     def _updateButtons(self) -> None:
         """Enable Export, Save and Save New to match the loaded file and any running export."""
-        idle: bool = self._source is not None and self._exporter is None
+        ready = all(track.unused or track.data is not None for track in self.AudioTracks.tracks())
+        idle: bool = self._source is not None and self._exporter is None and ready
         self.Export.setEnabled(idle)
         self.SaveNew.setEnabled(idle)
         self.Save.setEnabled(idle and self._isManaged())
@@ -426,6 +449,8 @@ class Editor(QWidget, Ui_Editor):
         Args:
             message: Error text.
         """
+        if self._reloadAfter and self._source is not None:
+            self.Player.load(self._source)
         QMessageBox.warning(self, "Export failed", message)
 
     def _onExportFinished(self) -> None:

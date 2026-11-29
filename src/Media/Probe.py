@@ -44,7 +44,7 @@ def probe(path: str) -> MediaInfo:
         duration: int = int(container.duration / 1000) if container.duration else 0
         if duration <= 0 and video.duration and video.time_base:
             duration = int(float(video.duration * video.time_base) * 1000)
-        names: list[str] = [str(s.metadata.get("title", "")) for s in container.streams.audio]
+        names: list[str] = [str(s.metadata.get("title") or s.metadata.get("handler_name") or "") for s in container.streams.audio]
         return MediaInfo(
             durationMs=duration,
             fps=float(video.average_rate) if video.average_rate else 30.0,

@@ -73,6 +73,9 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         policy = self.BackMenu.sizePolicy()
         policy.setRetainSizeWhenHidden(True)
         self.BackMenu.setSizePolicy(policy)
+        self.LibraryWidget.openRequested.connect(self._openClip)
+        self.EditorWidget.clipWritten.connect(self.LibraryWidget.indexFile)
+        self.EditorWidget.imported.connect(self.LibraryWidget.indexFile)
         self.BackMenu.clicked.connect(self.showHome)
         self.ToTray.clicked.connect(self.close)
         self.Exit.clicked.connect(self._requestExit)
@@ -98,6 +101,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self.SettingsWidget.settingsChanged.connect(service.applySettings)
             service.statusChanged.connect(self.Status.setText)
             service.clipSaved.connect(self._onClipSaved)
+            service.clipSaved.connect(self.LibraryWidget.indexFile)
             service.errorOccurred.connect(self._onError)
             self.Status.setText(service.status)
         else:
@@ -161,12 +165,18 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.QuickActions.show()
         self.BackMenu.hide()
 
+    def _openClip(self, path):
+        self.expand(self.EditorPanel)
+        self.EditorWidget.loadFile(path)
+
     def expand(self, panel: QWidget) -> None:
         """Make only the widget inside ``panel`` fill the window; hide everything else.
 
         Args:
             panel: One of the four panel containers.
         """
+        if panel is self.LibraryPanel:
+            self.LibraryWidget.discover()
         self._expanded = panel
         for other, label, content in self._panels:
             visible: bool = other is panel
