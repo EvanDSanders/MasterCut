@@ -33,6 +33,7 @@ class RecordingSettings(BaseModel):
         storage_root: Folder holding ``Buffer/`` and ``Clips/``.
         hotkey: Global Take Clip shortcut in ``pynput`` syntax, e.g. ``<ctrl>+<alt>+c``.
         monitoring_enabled: Whether automatic recording is armed (the MasterCut Enabled checkbox).
+        display_mode: AppConfigure layout: 0 Windows, 1 Audio, 2 Split View, 3 Scroll View.
     """
 
     model_config = ConfigDict(extra="ignore", validate_assignment=True)
@@ -49,6 +50,7 @@ class RecordingSettings(BaseModel):
     storage_root: Path = DEFAULT_STORAGE_ROOT
     hotkey: str = Field(default="<ctrl>+<alt>+c", min_length=1)
     monitoring_enabled: bool = False
+    display_mode: Literal[0, 1, 2, 3] = 0
 
     @property
     def bufferDir(self) -> Path:

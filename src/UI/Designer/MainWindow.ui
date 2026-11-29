@@ -254,14 +254,14 @@
           <item>
            <widget class="QPushButton" name="RecordDesktop">
             <property name="text">
-             <string>Start Recording Desktop</string>
+             <string>Start Recording Desktop (Follows mouse)</string>
             </property>
            </widget>
           </item>
           <item>
            <widget class="QPushButton" name="RecordPick">
             <property name="text">
-             <string>Start Recording (Pick)</string>
+             <string>Start Recording Any (Pick window)</string>
             </property>
            </widget>
           </item>
@@ -269,6 +269,26 @@
            <widget class="QPushButton" name="QuickClip">
             <property name="text">
              <string>Take Clip</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="verticalSpacer_2">
+            <property name="orientation">
+             <enum>Qt::Orientation::Vertical</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>20</width>
+              <height>40</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item>
+           <widget class="QLabel" name="AppLogo">
+            <property name="text">
+             <string>TextLabel</string>
             </property>
            </widget>
           </item>

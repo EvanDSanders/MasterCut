@@ -7,12 +7,17 @@ from types import ModuleType
 from PySide6.QtGui import QIcon
 
 THEME_DIR: Path = Path(__file__).resolve().parent
-ICON_PATH: Path = THEME_DIR.parent / "Resources" / "Icons" / "MasterCut.svg"
+ICON_PATH: Path = THEME_DIR.parent / "Resources" / "Icons" / "AppIcon.png"
+RECORDING_ICON_PATH: Path = ICON_PATH.with_name("AppIconRecording.png")
 
 
-def loadIcon() -> QIcon:
-    """Return the MasterCut application and tray icon."""
-    return QIcon(str(ICON_PATH))
+def loadIcon(recording: bool = False) -> QIcon:
+    """Return the normal application icon, or the recording-state tray icon.
+
+    Args:
+        recording: True to load AppIconRecording.png instead of AppIcon.png.
+    """
+    return QIcon(str(RECORDING_ICON_PATH if recording else ICON_PATH))
 
 
 def loadStyleSheet() -> str:

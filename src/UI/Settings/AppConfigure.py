@@ -5,7 +5,7 @@ import re
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QListWidgetItem, QToolTip, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLayout, QListWidgetItem, QScrollArea, QToolTip, QVBoxLayout, QWidget
 from pydantic import ValidationError
 
 from src.BackgroundDetection.AudioDetection import AudioInfo
@@ -43,6 +43,7 @@ class AppConfigure(QWidget, Ui_AppConfigure):
         """
         super().__init__(parent)
         self.setupUi(self)
+        self._setupDisplayModes()
         self._selected: Optional[WindowInfo] = None
         self._selectedAudio: Optional[AudioInfo] = None
         self.NewWindowPatern.clear()
@@ -63,10 +64,95 @@ class AppConfigure(QWidget, Ui_AppConfigure):
         self.WindowSettingsList.windowDeleteRequested.connect(self._onDelete)
         self.reload()
 
+    def _setupDisplayModes(self) -> None:
+        """Build four presentation hosts around the existing window and audio sections.
+
+        The same section widgets move between hosts; rules, selections and signal
+        connections remain intact. Scroll View expands the lists into a single
+        outer scroll area rather than making the user scroll nested lists.
+        """
+        self._sections: tuple[QWidget, QWidget] = (self.DeviceSwitchPage1, self.DeviceSwitchPage2)
+        for section in self._sections:
+            self.DeviceSwitch.removeWidget(section)
+        self._modePages: list[QWidget] = []
+        self._modeLayouts: list[QLayout] = []
+        for index in range(4):
+            page = QWidget(self.DeviceSwitch)
+            page.setObjectName(("WindowsView", "AudioView", "SplitView", "ScrollView")[index])
+            layout = QHBoxLayout(page) if index == 2 else QVBoxLayout(page)
+            layout.setContentsMargins(0, 0, 0, 0)
+            self._modePages.append(page)
+            self._modeLayouts.append(layout)
+            self.DeviceSwitch.addWidget(page)
+        self.SettingsScroll = QScrollArea(self._modePages[3])
+        self.SettingsScroll.setObjectName("SettingsScroll")
+        self.SettingsScroll.setWidgetResizable(True)
+        self._scrollContents = QWidget()
+        self._scrollLayout = QVBoxLayout(self._scrollContents)
+        self._scrollLayout.setContentsMargins(0, 0, 0, 0)
+        self._scrollLayout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        self.SettingsScroll.setWidget(self._scrollContents)
+        self._modeLayouts[3].addWidget(self.SettingsScroll)
+        self.DisplayMode.currentIndexChanged.connect(self._onDisplayModeChanged)
+        self._setDisplayMode(self.DisplayMode.currentIndex())
+
+    def _onDisplayModeChanged(self, index: int) -> None:
+        """Apply the selected layout and persist it when the user changes the combo.
+
+        Args:
+            index: DisplayMode combo index, 0 through 3.
+        """
+        if index not in range(4):
+            return
+        self._setDisplayMode(index)
+        settings = Config.getSettings()
+        if settings.display_mode != index:
+            settings.display_mode = index
+            ReadWrite.save()
+
+    def _setDisplayMode(self, index: int) -> None:
+        """Show windows, audio, both horizontally, or both in one vertical scroll area.
+
+        Args:
+            index: DisplayMode combo index, 0 through 3.
+        """
+        if index not in range(4):
+            return
+        # Return both sections to their individual hosts before moving them again.
+        for section, layout in zip(self._sections, self._modeLayouts[:2]):
+            layout.addWidget(section)
+            section.show()
+        if index == 2:
+            for section in self._sections:
+                self._modeLayouts[2].addWidget(section)
+        elif index == 3:
+            for section in self._sections:
+                self._scrollLayout.addWidget(section)
+        for section in self._sections:
+            section.show()
+        self.DeviceSwitch.setCurrentWidget(self._modePages[index])
+        self._updateScrollSizes()
+
+    def _updateScrollSizes(self) -> None:
+        """Expand each list to its contents only in the outer Scroll View."""
+        scrolling: bool = self.DisplayMode.currentIndex() == 3
+        for section in (self.WindowSettingsList, self.AudioSettingsList):
+            section.verticalLayout.activate()
+            height: int = section.verticalLayout.sizeHint().height()
+            section.Scroll.setMinimumHeight(max(120, height + 4) if scrolling else 0)
+        for section in self._sections:
+            section.layout().activate()
+
     def reload(self) -> None:
-        """Rebuild the rule list from ``CONFIG`` (e.g. after loading from disk)."""
+        """Restore the layout and rules from CONFIG without writing the file back."""
+        index: int = Config.getSettings().display_mode
+        blocked: bool = self.DisplayMode.blockSignals(True)
+        self.DisplayMode.setCurrentIndex(index)
+        self.DisplayMode.blockSignals(blocked)
+        self._setDisplayMode(index)
         self.WindowSettingsList.setWindows(Config.getWindows())
         self.AudioSettingsList.setDevices(Config.getAudioDevices())
+        self._updateScrollSizes()
         self.windowsChanged.emit()
         self.audioChanged.emit()
 
@@ -172,6 +258,7 @@ class AppConfigure(QWidget, Ui_AppConfigure):
             return
         Config.addWindow(window)
         self.WindowSettingsList.addWindow(window)
+        self._updateScrollSizes()
         self.NewWindowPatern.clear()
         self._selected = None
         self._commit()
@@ -228,6 +315,7 @@ class AppConfigure(QWidget, Ui_AppConfigure):
             return
         Config.addAudioDevice(device)
         self.AudioSettingsList.addDevice(device)
+        self._updateScrollSizes()
         self.NewAudioPatern.clear()
         self._selectedAudio = None
         self.AudioSources.clearSelection()
@@ -241,6 +329,7 @@ class AppConfigure(QWidget, Ui_AppConfigure):
         """Remove a rule from the config and the list, then persist."""
         Config.removeWindow(window)
         self.WindowSettingsList.removeWindow(window)
+        self._updateScrollSizes()
         self._commit()
 
     def _onAudioEdited(self, device: AudioDevice) -> None:
@@ -251,6 +340,7 @@ class AppConfigure(QWidget, Ui_AppConfigure):
         """Remove an audio rule from the config and the list, then persist."""
         Config.removeAudioDevice(device)
         self.AudioSettingsList.removeDevice(device)
+        self._updateScrollSizes()
         self._commitAudio()
 
     def _commit(self) -> None:

@@ -220,6 +220,15 @@ class Ui_MainWindow(object):
 
         self.verticalLayout_2.addWidget(self.QuickClip)
 
+        self.verticalSpacer_2 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.verticalLayout_2.addItem(self.verticalSpacer_2)
+
+        self.AppLogo = QLabel(self.QuickActions)
+        self.AppLogo.setObjectName(u"AppLogo")
+
+        self.verticalLayout_2.addWidget(self.AppLogo)
+
         self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
         self.verticalLayout_2.addItem(self.verticalSpacer)
@@ -258,9 +267,10 @@ class Ui_MainWindow(object):
         self.AppConfigureLabel.setText(QCoreApplication.translate("MainWindow", u"Configure Apps and Audio", None))
         self.SettingsLabel.setText(QCoreApplication.translate("MainWindow", u"Settings", None))
         self.QuickActionsLabel.setText(QCoreApplication.translate("MainWindow", u"Quick Actions", None))
-        self.RecordDesktop.setText(QCoreApplication.translate("MainWindow", u"Start Recording Desktop", None))
-        self.RecordPick.setText(QCoreApplication.translate("MainWindow", u"Start Recording (Pick)", None))
+        self.RecordDesktop.setText(QCoreApplication.translate("MainWindow", u"Start Recording Desktop (Follows mouse)", None))
+        self.RecordPick.setText(QCoreApplication.translate("MainWindow", u"Start Recording Any (Pick window)", None))
         self.QuickClip.setText(QCoreApplication.translate("MainWindow", u"Take Clip", None))
+        self.AppLogo.setText(QCoreApplication.translate("MainWindow", u"TextLabel", None))
         self.ToTray.setText(QCoreApplication.translate("MainWindow", u"Return to Tray", None))
         self.Exit.setText(QCoreApplication.translate("MainWindow", u"Exit Now", None))
     # retranslateUi

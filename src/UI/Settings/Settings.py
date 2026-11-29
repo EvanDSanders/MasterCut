@@ -40,8 +40,8 @@ class Settings(QWidget, Ui_Settings):
         self.formLayout.addRow(self.Storage)
         self.Recording.changed.connect(self._onChanged)
         self.Storage.changed.connect(self._onChanged)
-        self.Load.clicked.connect(self._onLoad)
-        self.Save.clicked.connect(self._onSave)
+        self.Load.clicked.connect(self.loadConfig)
+        self.Save.clicked.connect(self.saveConfig)
 
     def reload(self) -> None:
         """Refresh every field from ``CONFIG``."""
@@ -54,12 +54,13 @@ class Settings(QWidget, Ui_Settings):
         ReadWrite.save()
         self.settingsChanged.emit()
 
-    def _onLoad(self) -> None:
+    def loadConfig(self) -> None:
         """Reload the config from disk and notify listeners on success."""
         if ReadWrite.load():
             self.reload()
             self.configLoaded.emit()
+            self.settingsChanged.emit()
 
-    def _onSave(self) -> None:
+    def saveConfig(self) -> None:
         """Write the config to disk."""
         ReadWrite.save()

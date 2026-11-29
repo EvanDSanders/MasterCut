@@ -3,14 +3,15 @@
 from typing import Optional
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMainWindow, QMessageBox, QPushButton, QSystemTrayIcon, QWidget
+from PySide6.QtGui import QIcon, QKeySequence, QShortcut
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMainWindow, QMessageBox, QPushButton, QSizePolicy, QSystemTrayIcon, QWidget
 
 from src.BackgroundDetection.AudioDetection import AudioDetection
 from src.BackgroundDetection.Detection import Detection
 from src.Configuration.Config import Config, ReadWrite
 from src.Recorder.RecordingService import DESKTOP_GAME, RecordingService
 from src.System.Hotkey import Hotkey
+from src.UI.Common.Theme import loadIcon
 from src.UI.PickWindow import PickResult, PickWindow
 from src.UI.Templates.MainWindow import Ui_MainWindow
 
@@ -45,6 +46,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         """
         super().__init__(parent)
         self.setupUi(self)
+        self._expanded: Optional[QWidget] = None
+        self._logoIcon: QIcon = loadIcon(recording=service.isRecording if service is not None else False)
+        self.AppLogo.clear()
+        self.AppLogo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.AppLogo.setMinimumSize(48, 48)
+        self.AppLogo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+        self.AppLogo.installEventFilter(self)
+        self._refreshLogo()
         self._hotkey: Optional[Hotkey] = hotkey
         self._warnedDesktop: bool = False
         self._manualButton: Optional[QPushButton] = None
@@ -53,7 +62,6 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self._detection: Optional[Detection] = detection
         self._service: Optional[RecordingService] = service
         self._audio: Optional[AudioDetection] = audio
-        self._expanded: Optional[QWidget] = None
         self._panels: list[tuple[QWidget, QLabel, QWidget]] = [
             (self.EditorPanel, self.EditorLabel, self.EditorWidget),
             (self.LibraryPanel, self.LibraryLabel, self.LibraryWidget),
@@ -67,10 +75,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.BackMenu.setSizePolicy(policy)
         self.BackMenu.clicked.connect(self.showHome)
         self.ToTray.clicked.connect(self.close)
-        self.Exit.clicked.connect(QApplication.quit)
+        self.Exit.clicked.connect(self._requestExit)
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self).activated.connect(self.showHome)
 
         self.SettingsWidget.configLoaded.connect(self.AppConfigureWidget.reload)
+        self.AppConfigureWidget.Save.clicked.connect(self.SettingsWidget.saveConfig)
+        self.AppConfigureWidget.Load.clicked.connect(self.SettingsWidget.loadConfig)
         self.AppConfigureWidget.windowsChanged.connect(self._syncDetection)
         if detection is not None:
             detection.focusChanged.connect(self.AppConfigureWidget.addRecent)
@@ -84,6 +94,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self.RecordDesktop.clicked.connect(self._onRecordDesktop)
             self.RecordPick.clicked.connect(self._onRecordPick)
             service.manualChanged.connect(self._onManualChanged)
+            service.recordingChanged.connect(self._onRecordingChanged)
             self.SettingsWidget.settingsChanged.connect(service.applySettings)
             service.statusChanged.connect(self.Status.setText)
             service.clipSaved.connect(self._onClipSaved)
@@ -118,6 +129,26 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.showNormal()
         self.raise_()
         self.activateWindow()
+
+    def _requestExit(self) -> None:
+        """Confirm Exit Now during capture, unless Shift is currently held.
+
+        Tray actions click the same button, so they use this guard too. The normal
+        application shutdown handlers still finalize capture after confirmation.
+        """
+        recording: bool = self._service is not None and self._service.isRecording
+        shiftHeld: bool = bool(QApplication.queryKeyboardModifiers() & Qt.KeyboardModifier.ShiftModifier)
+        if recording and not shiftHeld:
+            answer = QMessageBox.question(
+                self,
+                "Exit MasterCut?",
+                "Recording is active. Exit MasterCut and stop recording?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+        QApplication.quit()
 
     def showHome(self) -> None:
         """Show all panels with their labels in the grid and make them non-interactive."""
@@ -155,6 +186,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         Returns:
             True if the event was consumed.
         """
+        if watched is self.AppLogo and event.type() == QEvent.Type.Resize:
+            self._refreshLogo()
         if (
             self._expanded is None
             and event.type() == QEvent.Type.MouseButtonPress
@@ -164,6 +197,19 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self.expand(watched)
             return True
         return super().eventFilter(watched, event)
+
+    def _refreshLogo(self) -> None:
+        """Fit the active application icon inside AppLogo without stretching it."""
+        self.AppLogo.setPixmap(self._logoIcon.pixmap(self.AppLogo.contentsRect().size()))
+
+    def _onRecordingChanged(self, recording: bool) -> None:
+        """Select the recording or idle logo, matching the tray's recording state.
+
+        Args:
+            recording: True while capture is running.
+        """
+        self._logoIcon = loadIcon(recording=recording)
+        self._refreshLogo()
 
     def _applyHotkey(self) -> None:
         """Register the hotkey from the settings; if that fails keep the old one, say why and restore the setting."""
