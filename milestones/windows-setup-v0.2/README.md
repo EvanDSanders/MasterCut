@@ -1,6 +1,6 @@
 # Windows convenience package 0.2
 
-Start with **START-HERE.txt** and double-click **Start-MasterCut.cmd**. The launcher automates dependencies and a separate portable OBS desktop configuration. The manual backend instructions below remain useful for development; the installed package uses `%LOCALAPPDATA%\MasterCut\mastercut.json`.
+Double-click **Start-MasterCut.cmd**. The launcher automates dependencies and a separate portable OBS desktop configuration. The manual backend instructions below remain useful for development; the installed package uses `%LOCALAPPDATA%\MasterCut\mastercut.json`.
 
 # MasterCut backend 0.1
 
@@ -187,7 +187,7 @@ checks duration and removed audio, and rejects invalid ranges/track selections.
 
 Tests were run in a Linux development environment. Windows recording, global
 hotkeys, game audio isolation, Windows file locking, encoder support and game
-performance need testing on your machine. See REQUIREMENTS.md for status.
+performance need testing on your machine.
 
 ## Failure behavior and limits
 

@@ -130,7 +130,7 @@ class Panel:
             return
         if self.watch.get() and not self.settings.applications:
             self.watch.set(False)
-            messagebox.showinfo('No games configured', 'Desktop recording is ready. To watch a game, add its OBS scene and an applications mapping in mastercut.json. See START-HERE.txt.')
+            messagebox.showinfo('No games configured', 'Desktop recording is ready. To watch a game, add its OBS scene and an applications mapping in mastercut.json. See README.md.')
         elif not self.watch.get():
             self.action(self.monitor.close)
 

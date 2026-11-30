@@ -2,7 +2,7 @@
 
 MasterCut keeps recent gameplay in a rolling buffer and saves the interval ending when you press a shortcut. Start with the desktop app to choose tracked windows, record a display, browse clips, preview footage and export an MP4. Capture starts when you choose **Arm replay** or **Record display**.
 
-This source snapshot combines GitHub `main` at `b95a7ff` with the supplied Windows detection, game capture and audio-pipe recorder. The default recorder uses FFmpeg. The optional Windows libobs comparison is available separately. [Progress and remaining acceptance tests](PROGRESS.md) · [Engineering plan](MasterCut-Plan.md)
+This source snapshot combines GitHub `main` at `b95a7ff` with the supplied Windows detection, game capture and audio-pipe recorder. The default recorder uses FFmpeg. The optional Windows libobs comparison is available separately.
 
 ## Run on Windows
 

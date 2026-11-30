@@ -183,7 +183,7 @@ checks duration and removed audio, and rejects invalid ranges/track selections.
 
 Tests were run in a Linux development environment. Windows recording, global
 hotkeys, game audio isolation, Windows file locking, encoder support and game
-performance need testing on your machine. See REQUIREMENTS.md for status.
+performance need testing on your machine.
 
 ## Failure behavior and limits
 
