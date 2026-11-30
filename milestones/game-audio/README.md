@@ -2,21 +2,13 @@
 
 This console build records a matched window and saves recent video while the recorder keeps running. Windows supports Ctrl+Alt+S from inside a game. Windows and X11 also accept Enter in the MasterCut terminal. Capture stays on the first matched window for the session.
 
-## Play ROB RUN with game audio
-
-Extract the ZIP, open the MasterCut folder and run **Play_ROB_RUN.cmd**.
-The launcher uses the previous build environment when available and installs
-the Windows audio wheel. Open the game and enable its music. Leave an unrelated
-song playing in a browser, perform an action with a visible and audible cue,
-then press Ctrl+Alt+S and open the newly printed clip. Listen for the game's
-music, check that browser audio is absent, and compare the action with its sound.
-Repeat after toggling the game music off and on and saving twice.
+## Windows game audio
 
 The opt-in `--game-audio` switch adds 48 kHz stereo game sound to Windows replays.
 The capture worker opens an application audio stream and checks its PID against
 the detected game. If the audio session fails it reports a failure in capture.log.
 Turn on in-game sound before starting capture. Process loopback requires a
-supported Windows build (20348+); the launcher expects x64 Python.
+supported Windows build (20348+); use x64 Python.
 Buffer PCM adds about 0.69 GB/hour. Saved clips use AAC at 192 kb/s.
 Continuous manual recording and sessions launched without the switch use video only.
 
@@ -27,7 +19,7 @@ This mode binds the gfxcapture source to the native window handle from the focus
 With the game open, run the following in the project folder after building:
 
 ```powershell
-.\.venv-build\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "ROB RUN.exe" --replay recordings
+.\.venv-build\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "YourGame.exe" --replay recordings
 ```
 
 The packaged executable accepts the same arguments. Move in the game for ten seconds,

@@ -6,16 +6,6 @@ Game audio capture now drains process audio independently of writes to FFmpeg an
 the diagnostic WAV. Up to two seconds of pending audio can be held in memory.
 A sustained overrun raises a capture error.
 
-## Audio quality check
-
-Use Play_ROB_RUN.cmd for ordinary recording. To compare the audio source with
-a saved clip, start the game music first, then run Test_ROB_RUN_audio.cmd and
-focus the game. After ten seconds, save and stop normally. The comparison
-launcher stores up to ten seconds of the capture library's incoming PCM in
-recordings/diagnostics/game-source-….wav, before pipe buffering and encoding.
-It also produces normal replay clips. Periods without source packets are
-omitted from the diagnostic WAV. The regular launcher does not request a WAV.
-
 ## Windows replay controls
 
 Enter saves the recent clip. Press H once in the running console to export all
@@ -24,21 +14,13 @@ before closing the console. The recorder tries Ctrl+Alt+S, then Ctrl+Alt+F9,
 then Ctrl+Alt+F10 if another program owns the preceding shortcut. Read the
 ready message for the active key. Successful shutdown clears unsaved history.
 
-## Play ROB RUN with game audio
-
-Extract the ZIP, open the MasterCut folder and run **Play_ROB_RUN.cmd**.
-The launcher uses the previous build environment when available and installs
-the Windows audio wheel. Open the game and enable its music. Leave an unrelated
-song playing in a browser, perform an action with a visible and audible cue,
-then press Ctrl+Alt+S and open the newly printed clip. Listen for the game's
-music, check that browser audio is absent, and compare the action with its sound.
-Repeat after toggling the game music off and on and saving twice.
+## Windows game audio
 
 The opt-in `--game-audio` switch adds 48 kHz stereo game sound to Windows replays.
 The capture worker opens an application audio stream and checks its PID against
 the detected game. If the audio session fails it reports a failure in capture.log.
 Turn on in-game sound before starting capture. Process loopback requires a
-supported Windows build (20348+); the launcher expects x64 Python.
+supported Windows build (20348+); use x64 Python.
 Buffer PCM adds about 0.69 GB/hour. Saved clips use AAC at 192 kb/s.
 Continuous manual recording and sessions launched without the switch use video only.
 
@@ -49,7 +31,7 @@ This mode binds the gfxcapture source to the native window handle from the focus
 With the game open, run the following in the project folder after building:
 
 ```powershell
-.\.venv-build\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "ROB RUN.exe" --replay recordings
+.\.venv-build\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "YourGame.exe" --replay recordings
 ```
 
 The packaged executable accepts the same arguments. Move in the game for ten seconds,

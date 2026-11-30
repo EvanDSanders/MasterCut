@@ -9,7 +9,7 @@ This mode binds the gfxcapture source to the native window handle from the focus
 With the game open, run the following in the project folder after building:
 
 ```powershell
-.\.venv-build\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "ROB RUN.exe" --replay recordings
+.\.venv-build\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "YourGame.exe" --replay recordings
 ```
 
 The packaged executable accepts the same arguments. Move in the game for ten seconds,

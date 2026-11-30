@@ -19,7 +19,7 @@ The desktop binds Windows Graphics Capture to the detector's window handle. The 
 
 ## Make your first game clip
 
-1. Open **Configure Apps**. Choose **Glob**, enter the game's executable such as `ROB RUN.exe`, and click **Add**. You can also choose **Find running apps** and select a listed window, or use **Browse** for an executable. Leave the rule enabled. **Esc** returns to the main screen.
+1. Open **Configure Apps**. Choose **Glob**, enter the game's executable such as `YourGame.exe`, and click **Add**. You can also choose **Find running apps** and select a listed window, or use **Browse** for an executable. Leave the rule enabled. **Esc** returns to the main screen.
 2. In **Settings**, leave playback audio **Off** for a first video test. The defaults are 720p30, 60 minutes of history, and 30 seconds per clip. Click **Save** if you change a setting. New capture settings take effect the next time you arm.
 3. Click **Arm replay** and focus the game. Wait for **Buffering** and the game's name. Move for 35 seconds. Press **Ctrl+Alt+S**, perform a different visible action and press it again about two seconds later. On a cold buffer the shortcut saves the available footage.
 4. Open **Library** and double-click a clip. In **Clip Editor**, play or seek, set **In** and **Out**, select the audio tracks and choose **Export MP4**. Select a new filename. Play the exported file and compare the end markers of the two original MKVs.
@@ -70,14 +70,14 @@ The desktop and terminal share the replay controller and per-user recording lock
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.MasterCut --match glob --target "notepad.exe"
-.\.venv\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "ROB RUN.exe" --target "SecondGame.exe" --replay recordings
+.\.venv\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "YourGame.exe" --target "SecondGame.exe" --replay recordings
 .\.venv\Scripts\python.exe -m src.MasterCut --windows-capture wgc --match glob --target "notepad.exe" --record recordings
 .\.venv\Scripts\python.exe -m src.MasterCut --demo demo-recordings
 ```
 
 `--record DIRECTORY` makes one continuous MKV from the first match. `--replay DIRECTORY` follows eligible targets and accepts `--history-minutes`, `--clip-seconds` and the Windows `--game-audio` switch. The older terminal default on Windows is GDI. Select `--windows-capture wgc` for games. The GUI selects WGC automatically. `--demo` writes a three-second replay from a generated source and can run without a graphical session.
 
-`Play_ROB_RUN.cmd` launches the Windows game-audio terminal workflow. `Test_ROB_RUN_audio.cmd` additionally saves up to ten seconds of incoming source PCM under `recordings/diagnostics` for audio troubleshooting. For the optional libobs window comparison, install `requirements-obs.txt` and use `--obs-record clip.mkv` with `--match` and `--target`.
+For the optional libobs window comparison, install `requirements-obs.txt` and use `--obs-record clip.mkv` with `--match` and `--target`.
 
 ## Test and build
 

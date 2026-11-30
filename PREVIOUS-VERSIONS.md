@@ -1,11 +1,11 @@
 # MasterCut source archive
 
 The root contains the standalone desktop recorder as supplied in MasterCut-desktop.zip.
-Its 118 original project files are also recorded in commit `4fbeb0e`. The earlier
+Its 118 original project files were recorded in commit `4fbeb0e`. The earlier
 source packages below each occupy their own directory so their entry points,
 tests and relative imports retain their original layout.
 
-| Location | Supplied source package | Files |
+| Location | Supplied source package | Files in original package |
 | --- | --- | ---: |
 | Project root | `MasterCut-desktop.zip` | 118 |
 | [milestones/backend-v0.1](milestones/backend-v0.1/) | `MasterCut_Backend_v0.1.zip` | 14 |
@@ -26,3 +26,5 @@ setup instructions and test reports describe their respective snapshots.
 
 The integrated application is on `integration/windows-capture-pyav`. Open a pull
 request from that branch for the Windows implementation.
+
+The archive now omits the personal game launchers and uses generic executable names in their documentation.
