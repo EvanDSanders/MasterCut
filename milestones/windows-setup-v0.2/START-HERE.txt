@@ -1,0 +1,71 @@
+MASTERCUT WINDOWS PACKAGE - VERSION 0.2
+
+1. Extract this entire ZIP into a regular folder. Do not run it inside the ZIP.
+2. Double-click Start-MasterCut.cmd.
+3. Let setup finish. Approve the normal Windows installer prompt if one appears.
+4. In the MasterCut panel, click Start Clip Buffer.
+5. Wait a few seconds, then click Save Clip Now (or press Ctrl+Alt+S).
+6. Use Open Recordings Folder to find your video.
+
+FIRST RUN
+Requires x64 Windows 10/11 with Windows Package Manager. Internet access is required. Setup installs missing Python 3.12, FFmpeg and OBS
+through Windows Package Manager (WinGet), accepting their package/source license
+agreements. It installs MasterCut's Python dependencies in a private environment.
+WinGet checks package hashes; this launcher does not bypass installer hash checks.
+Depending on existing programs/downloads, allow several minutes and several GB
+of free space. This ZIP is an online installer bundle, not an offline EXE.
+
+Setup copies OBS's program files into a dedicated portable folder, creates the
+recording profile, configures authenticated control, and creates a desktop scene.
+Your normal OBS profiles/scenes are not edited. OBS's normal installation may be
+added if missing. Its dedicated copy opens as a separate visible window.
+If OBS presents a first-run dialog, dismiss it and click Connect / Check Setup.
+No video recording begins automatically. The desktop scene captures the first
+monitor plus default system output audio; it does not record your microphone.
+Default output: 720p at 30 FPS, MKV, up to 180 seconds of replay history.
+
+REPEATED RUNS
+Double-click the same launcher. Existing dependencies, data and OBS scene edits
+are reused. Keep the extracted folder so the launcher remains available. The
+private environment contains an installed copy of the code, so moving the folder
+does not break its Python imports. Run only one MasterCut control panel at a time.
+OBS is intentionally left open when the panel closes; close its window normally
+when finished. Do not run the old command-line app against this setup in parallel.
+
+FOLDERS
+Recordings/exports/catalog: your user folder\Videos\MasterCut
+Environment, portable OBS, setup log and configuration: %LOCALAPPDATA%\MasterCut
+The OBS WebSocket password is stored only in its dedicated local configuration,
+not sent on the command line. It uses a random port with password authentication.
+OBS may listen beyond localhost; deny an inbound firewall prompt if remote control
+is not needed. MasterCut connects locally. Do not share the runtime/config folder.
+
+GAME RECORDING
+Automatic setup is for desktop recording. To capture a specific game and isolate
+its audio, configure a game scene in the dedicated OBS window. Add an executable
+name -> scene name mapping to applications in %LOCALAPPDATA%\MasterCut\mastercut.json,
+then restart the control panel and enable Watch configured games. Details are in
+README.md. Capture/audio isolation must be verified with your game.
+
+IF SETUP FAILS
+Read the error in the launcher window and %LOCALAPPDATA%\MasterCut\setup.log.
+Run the launcher again after correcting the issue. It resumes completed steps.
+If WinGet is missing, install/update App Installer from Microsoft Store first.
+Managed school PCs may block installation; an administrator may need to install
+the dependencies. Existing OBS installations in nonstandard paths are not detected.
+There is no offline fallback. Do not disable antivirus or installer hash checks.
+
+LIMITATIONS
+This is a convenience installer and backend control panel, not the final planned
+PySide6 editing interface. It still uses OBS's memory replay buffer. Hour-long disk
+history and the 4 GB total memory ceiling remain unfinished. The installer and
+live Windows capture could not be executed in the Linux development environment.
+Python bootstrap behavior, repeat-run preservation and backend/media tests were
+checked here; Windows installer, hotkey and capture acceptance testing is needed.
+
+REMOVAL
+Close MasterCut and its dedicated OBS window. Remove the extracted package and
+%LOCALAPPDATA%\MasterCut to remove the private environment and portable OBS copy.
+Saved footage remains in Videos\MasterCut. Python/OBS/FFmpeg installed by WinGet
+are shared programs; uninstall them through Windows Settings only if no longer
+needed. Setup does not remove your personal OBS or saved videos.

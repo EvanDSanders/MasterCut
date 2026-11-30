@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mastercut-backend"
+version = "0.2.0"
+description = "Local recording and clipping services for MasterCut"
+requires-python = ">=3.11"
+dependencies = ["obsws-python>=1.8,<2", "psutil>=5.9,<8"]
+
+[project.optional-dependencies]
+hotkeys = ["pynput>=1.7,<2"]
+
+[project.scripts]
+mastercut = "mastercut.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mastercut*"]

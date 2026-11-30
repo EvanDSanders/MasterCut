@@ -1,0 +1,21 @@
+test_bad_settings (test_backend.BackendTests.test_bad_settings) ... ok
+test_clip_requires_active_buffer (test_backend.BackendTests.test_clip_requires_active_buffer) ... ok
+test_command_lock_contention_and_release (test_backend.BackendTests.test_command_lock_contention_and_release) ... ok
+test_low_space_prevents_start (test_backend.BackendTests.test_low_space_prevents_start) ... ok
+test_monitor_owns_only_its_session (test_backend.BackendTests.test_monitor_owns_only_its_session) ... ok
+test_outside_obs_path_blocks_start (test_backend.BackendTests.test_outside_obs_path_blocks_start) ... ok
+test_path_escape_rejected (test_backend.BackendTests.test_path_escape_rejected) ... ok
+test_register_idempotent_and_filter (test_backend.BackendTests.test_register_idempotent_and_filter) ... ok
+test_scene_change_during_recording_blocked (test_backend.BackendTests.test_scene_change_during_recording_blocked) ... ok
+test_settings_round_trip (test_backend.BackendTests.test_settings_round_trip) ... ok
+test_start_save_stop (test_backend.BackendTests.test_start_save_stop) ... ok
+test_stop_works_when_disk_low (test_backend.BackendTests.test_stop_works_when_disk_low) ... ok
+test_symlink_escape_rejected (test_backend.BackendTests.test_symlink_escape_rejected) ... ok
+test_timeout_never_registers_stale_replay (test_backend.BackendTests.test_timeout_never_registers_stale_replay) ... ok
+test_wrong_profile_blocks_start (test_backend.BackendTests.test_wrong_profile_blocks_start) ... ok
+test_real_trim_remux_and_validation (test_backend.MediaIntegrationTests.test_real_trim_remux_and_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.427s
+
+OK

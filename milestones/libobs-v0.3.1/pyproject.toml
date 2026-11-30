@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mastercut-libobs"
+version = "0.3.1"
+description = "Experimental MasterCut desktop application with direct libobs capture"
+requires-python = ">=3.11,<3.14"
+license = "GPL-2.0-or-later"
+dependencies = ["psutil>=5.9,<8", "PySide6>=6.8,<7"]
+
+[tool.setuptools.packages.find]
+include = ["mastercut*"]
