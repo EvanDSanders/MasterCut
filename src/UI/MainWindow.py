@@ -13,7 +13,7 @@ from src.Configuration.Config import Config, ReadWrite
 from src.Media.ClipInfo import ClipInfo
 from src.Recorder.RecordingService import DESKTOP_GAME, RecordingService
 from src.System.Hotkey import Hotkey
-from src.UI.Common.Theme import loadIcon
+from src.UI.Common.Theme import loadIcon, setRecordingTheme
 from src.UI.PickWindow import PickResult, PickWindow
 from src.UI.Templates.MainWindow import Ui_MainWindow
 
@@ -117,6 +117,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             service.manualChanged.connect(self._onManualChanged)
             service.recordingChanged.connect(self._onRecordingChanged)
             self.SettingsWidget.settingsChanged.connect(service.applySettings)
+            self.SettingsWidget.settingsChanged.connect(lambda: setRecordingTheme())
             service.statusChanged.connect(self.Status.setText)
             service.clipSaved.connect(self._onClipSaved)
             service.clipSaved.connect(self._onClipThumbnail)
@@ -288,12 +289,13 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self._updateLogoPlayback()
 
     def _onRecordingChanged(self, recording: bool) -> None:
-        """Select the recording or idle logo, matching the tray's recording state.
+        """Select the recording or idle logo and theme, matching the tray's recording state.
 
         Args:
             recording: True while capture is running.
         """
         self._logoIcon = loadIcon(recording=recording)
+        setRecordingTheme(recording)
         self.AppLogo.setMode("Recording" if recording else "Idle")
         self._refreshLogo()
 

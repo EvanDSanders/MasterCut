@@ -27,6 +27,10 @@ class RecordingSettings(BaseModel):
         fps: Capture frame rate.
         bitrate_mbps: Nominal video bitrate in Mb/s.
         thumbnail_height: Height of a clip's thumbnail in pixels. A video that is shorter keeps its own height.
+        tint_saturation: Saturation of the red that replaces gray and white in the UI while recording (0 = no tint).
+        tint_value: Brightness factor of the tinted colours while recording (1 = unchanged).
+        idle_tint_saturation: Saturation of the cyan that replaces gray and white in the UI while idle (0 = no tint).
+        idle_tint_value: Brightness factor of the tinted colours while idle (1 = unchanged).
         clip_duration_s: Length of a saved clip, in seconds.
         clip_delay_s: Seconds to wait after Take Clip before the clip is cut.
         history_s: Seconds of rolling buffer kept on disk.
@@ -45,6 +49,10 @@ class RecordingSettings(BaseModel):
     fps: Literal[30, 60] = 30
     bitrate_mbps: Literal[4, 8, 12] = 8
     thumbnail_height: Literal[240, 360, 480, 720, 1080] = 480
+    tint_saturation: float = Field(default=0.6, ge=0.0, le=1.0)
+    tint_value: float = Field(default=1.7, ge=0.0, le=2.0)
+    idle_tint_saturation: float = Field(default=0.2, ge=0.0, le=1.0)
+    idle_tint_value: float = Field(default=1.1, ge=0.0, le=2.0)
     clip_duration_s: Literal[15, 30, 60, 180] = 30
     clip_delay_s: int = Field(default=0, ge=0, le=60)
     history_s: int = Field(default=3600, ge=60, le=HISTORY_MAX_S)

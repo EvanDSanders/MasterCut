@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 from src.BackgroundDetection.AudioDetection import AudioDetection
 from src.BackgroundDetection.Detection import Detection
 from src.Configuration.Config import ReadWrite
-from src.UI.Common.Theme import loadIcon, loadStyleSheet
+from src.UI.Common.Theme import loadIcon, setRecordingTheme
 from src.SingleInstance import SingleInstance
 from src.Recorder.RecordingService import RecordingService
 from src.Recorder.WindowProvider import WindowProvider
@@ -116,7 +116,7 @@ def main() -> int:
     app.setApplicationName("MasterCut")
     app.setDesktopFileName("MasterCut")
     app.setWindowIcon(loadIcon())
-    app.setStyleSheet(loadStyleSheet())
+    setRecordingTheme(False)  # default tint for the conflict dialog; re-applied once the config is loaded
     instance: SingleInstance = SingleInstance()
     if not instance.acquire():
         choice: Choice = RunningConflict().ask()
@@ -130,6 +130,7 @@ def main() -> int:
             return 1
     instance.quitRequested.connect(app.quit)
     ReadWrite.load()
+    setRecordingTheme(False)
     detection: Optional[Detection] = createDetection()
     provider: Optional[WindowProvider] = createProvider()
     audio: Optional[AudioDetection] = createAudioDetection()

@@ -4,7 +4,7 @@ from typing import Callable, Optional, Sequence
 
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QKeySequence
-from PySide6.QtWidgets import QComboBox, QFormLayout, QKeySequenceEdit, QSpinBox, QWidget
+from PySide6.QtWidgets import QComboBox, QDoubleSpinBox, QFormLayout, QKeySequenceEdit, QSpinBox, QWidget
 from pydantic import ValidationError
 
 from src.Configuration.Config import Config
@@ -98,6 +98,10 @@ class Recording(QWidget):
         )
         self.ClipDelay: QSpinBox = self._spin(form, "Clip delay (s)", "clip_delay_s", 0, 60)
         self.AudioCheck: QSpinBox = self._spin(form, "Audio recheck (s)", "audio_check_s", 1, 60)
+        self.IdleTintSaturation: QDoubleSpinBox = self._dspin(form, "Idle tint saturation", "idle_tint_saturation")
+        self.IdleTintValue: QDoubleSpinBox = self._dspin(form, "Idle tint brightness", "idle_tint_value")
+        self.TintSaturation: QDoubleSpinBox = self._dspin(form, "Recording tint saturation", "tint_saturation")
+        self.TintValue: QDoubleSpinBox = self._dspin(form, "Recording tint brightness", "tint_value")
         self.Hotkey: QKeySequenceEdit = QKeySequenceEdit(self)
         self.Hotkey.setMaximumSequenceLength(1)
         self.Hotkey.setToolTip("Global shortcut that takes a clip.")
@@ -119,7 +123,14 @@ class Recording(QWidget):
             combo.blockSignals(True)
             combo.setCurrentIndex(max(0, combo.findData(getattr(settings, field))))
             combo.blockSignals(False)
-        for spin, field in ((self.ClipDelay, "clip_delay_s"), (self.AudioCheck, "audio_check_s")):
+        for spin, field in (
+            (self.ClipDelay, "clip_delay_s"),
+            (self.AudioCheck, "audio_check_s"),
+            (self.IdleTintSaturation, "idle_tint_saturation"),
+            (self.IdleTintValue, "idle_tint_value"),
+            (self.TintSaturation, "tint_saturation"),
+            (self.TintValue, "tint_value"),
+        ):
             spin.blockSignals(True)
             spin.setValue(getattr(settings, field))
             spin.blockSignals(False)
@@ -164,6 +175,28 @@ class Recording(QWidget):
         """
         spin: QSpinBox = QSpinBox(self)
         spin.setRange(low, high)
+        spin.valueChanged.connect(lambda v, f=field: self._apply(f, v))
+        form.addRow(label, spin)
+        return spin
+
+    def _dspin(self, form: QFormLayout, label: str, field: str) -> QDoubleSpinBox:
+        """Add a spin box for a decimal setting; its range is the one the setting validates against.
+
+        Args:
+            form: Layout to add the row to.
+            label: Row label.
+            field: ``RecordingSettings`` field to edit.
+
+        Returns:
+            The spin box.
+        """
+        metadata = RecordingSettings.model_fields[field].metadata
+        low: float = next(item.ge for item in metadata if hasattr(item, "ge"))
+        high: float = next(item.le for item in metadata if hasattr(item, "le"))
+        spin: QDoubleSpinBox = QDoubleSpinBox(self)
+        spin.setRange(low, high)
+        spin.setSingleStep(0.05)
+        spin.setDecimals(2)
         spin.valueChanged.connect(lambda v, f=field: self._apply(f, v))
         form.addRow(label, spin)
         return spin
