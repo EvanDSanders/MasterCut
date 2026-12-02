@@ -48,7 +48,7 @@ DESKTOP_GAME: str = "Desktop"
 
 IDLE_TEXT: str = "Not Recording"
 
-_RESTART_FIELDS: tuple[str, ...] = ("height", "fps", "bitrate_mbps", "chunk_s", "storage_root")
+_RESTART_FIELDS: tuple[str, ...] = ("height", "fps", "bitrate_mbps", "chunk_s", "storage_root", "audio_timing")
 """Settings that need the encoder restarted when they change."""
 
 

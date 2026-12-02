@@ -11,6 +11,7 @@ FPS_CHOICES: tuple[int, ...] = (30, 60)
 BITRATE_CHOICES_MBPS: tuple[int, ...] = (4, 8, 12)
 THUMBNAIL_CHOICES: tuple[int, ...] = (240, 360, 480, 720, 1080)
 CLIP_DURATION_CHOICES_S: tuple[int, ...] = (15, 30, 60, 180)
+AUDIO_TIMING_CHOICES: tuple[str, ...] = ("wallclock", "samples")
 HISTORY_MAX_S: int = 7200
 """Largest rolling history: two hours."""
 
@@ -35,6 +36,8 @@ class RecordingSettings(BaseModel):
         clip_delay_s: Seconds to wait after Take Clip before the clip is cut.
         history_s: Seconds of rolling buffer kept on disk.
         chunk_s: Length of one buffer chunk, in seconds (1-5).
+        audio_timing: How audio is timestamped for the encoder: ``wallclock`` (time each pipe read arrives) or
+            ``samples`` (sample count; use if recorded audio is chopped into bursts).
         audio_check_s: Seconds between audio device rescans while recording.
         storage_root: Folder holding ``Buffer/`` and ``Clips/``.
         hotkey: Global Take Clip shortcut in ``pynput`` syntax, e.g. ``<ctrl>+<alt>+c``.
@@ -57,6 +60,7 @@ class RecordingSettings(BaseModel):
     clip_delay_s: int = Field(default=0, ge=0, le=60)
     history_s: int = Field(default=3600, ge=60, le=HISTORY_MAX_S)
     chunk_s: int = Field(default=2, ge=1, le=5)
+    audio_timing: Literal["wallclock", "samples"] = "wallclock"
     audio_check_s: int = Field(default=5, ge=1, le=60)
     storage_root: Path = DEFAULT_STORAGE_ROOT
     hotkey: str = Field(default="<ctrl>+<alt>+c", min_length=1)

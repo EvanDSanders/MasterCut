@@ -1,6 +1,6 @@
 """Recording settings: quality, clip length, memory budget and hotkey."""
 
-from typing import Callable, Optional, Sequence
+from typing import Any, Callable, Optional, Sequence
 
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QKeySequence
@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from src.Configuration.Config import Config
 from src.Configuration.DataTypes.RecordingSettings import (
+    AUDIO_TIMING_CHOICES,
     BITRATE_CHOICES_MBPS,
     CLIP_DURATION_CHOICES_S,
     FPS_CHOICES,
@@ -97,6 +98,10 @@ class Recording(QWidget):
             form, "Clip duration", CLIP_DURATION_CHOICES_S, "clip_duration_s", lambda v: f"{v} s" if v < 60 else f"{v // 60} min"
         )
         self.ClipDelay: QSpinBox = self._spin(form, "Clip delay (s)", "clip_delay_s", 0, 60)
+        self.AudioTiming: QComboBox = self._choice(
+            form, "Audio timing", AUDIO_TIMING_CHOICES, "audio_timing", {"wallclock": "Wall clock", "samples": "Sample count"}.get
+        )
+        self.AudioTiming.setToolTip("Use Sample count if recorded audio plays in short bursts. Applies on the next recording.")
         self.AudioCheck: QSpinBox = self._spin(form, "Audio recheck (s)", "audio_check_s", 1, 60)
         self.IdleTintSaturation: QDoubleSpinBox = self._dspin(form, "Idle tint saturation", "idle_tint_saturation")
         self.IdleTintValue: QDoubleSpinBox = self._dspin(form, "Idle tint brightness", "idle_tint_value")
@@ -117,6 +122,7 @@ class Recording(QWidget):
             (self.Height, "height"),
             (self.Fps, "fps"),
             (self.Bitrate, "bitrate_mbps"),
+            (self.AudioTiming, "audio_timing"),
             (self.Thumbnail, "thumbnail_height"),
             (self.ClipDuration, "clip_duration_s"),
         ):
@@ -139,7 +145,7 @@ class Recording(QWidget):
         self.Hotkey.blockSignals(False)
 
     def _choice(
-        self, form: QFormLayout, label: str, values: Sequence[int], field: str, fmt: Callable[[int], str]
+        self, form: QFormLayout, label: str, values: Sequence[Any], field: str, fmt: Callable[[Any], str]
     ) -> QComboBox:
         """Add a combo box for a fixed set of integer choices.
 

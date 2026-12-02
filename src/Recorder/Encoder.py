@@ -39,7 +39,10 @@ def buildCommand(settings: RecordingSettings, audio: list[AudioSlot], sessionMs:
     """Build the ffmpeg command line.
 
     Raw YUV 4:2:0 frames arrive on stdin at the canvas size and each audio slot arrives
-    as raw PCM on its own pipe. Video is H.264 with a keyframe at every chunk
+    as raw PCM on its own pipe. With ``audio_timing == "samples"`` audio is timed by
+    sample count (the feeders write one second of audio per second); with ``"wallclock"``
+    each read is stamped with its arrival time, which makes ffmpeg 8 drop most of the audio
+    on some systems. Video is H.264 with a keyframe at every chunk
     boundary, audio is AAC, one stream per slot. The
     segment muxer writes ``buf_<sessionMs>_<index>.mkv``.
 
@@ -59,10 +62,11 @@ def buildCommand(settings: RecordingSettings, audio: list[AudioSlot], sessionMs:
         "-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", f"{width}x{height}",
         "-framerate", str(settings.fps), "-use_wallclock_as_timestamps", "1", "-i", "pipe:0",
     ]
+    wallclock: list[str] = ["-use_wallclock_as_timestamps", "1"] if settings.audio_timing == "wallclock" else []
     for slot in audio:
         command += [
             "-f", "s16le", "-ar", str(SAMPLE_RATE), "-ac", "2", "-thread_queue_size", "1024",
-            "-use_wallclock_as_timestamps", "1", "-i", f"pipe:{slot.fd}",
+            *wallclock, "-i", f"pipe:{slot.fd}",
         ]
     command += ["-map", "0:v"]
     for index, slot in enumerate(audio):
