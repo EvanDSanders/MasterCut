@@ -17,6 +17,7 @@ from src.Configuration.Config import Config
 from src.Configuration.DataTypes.AudioDevice import AudioDevice
 from src.Configuration.DataTypes.RecordingSettings import RecordingSettings
 from src.Configuration.DataTypes.Window import Window
+from src.Media.Thumbnail import makeThumbnail, pickSource
 from src.Media.ClipInfo import AppSpan, AudioTrackInfo, ClipInfo, SourceKind, TimeSpan, newClipId
 from src.Recorder import Clipper
 from src.Recorder.Buffer import Buffer, Chunk
@@ -62,27 +63,48 @@ class ClipJob(QThread):
     saved = Signal(str, object)
     failed = Signal(str)
 
-    def __init__(self, chunks: list[Chunk], info: ClipInfo, dest: Path, parent: Optional[QObject] = None) -> None:
+    def __init__(
+        self, chunks: list[Chunk], info: ClipInfo, dest: Path, thumbnailHeight: int = 480, parent: Optional[QObject] = None
+    ) -> None:
         """Create the job.
 
         Args:
             chunks: Chunks to join (already pinned by the caller).
             info: Metadata to store.
             dest: Output file.
+            thumbnailHeight: Wanted thumbnail height; a shorter video is not scaled up.
             parent: Optional Qt parent.
         """
         super().__init__(parent)
+        self._thumbnailHeight: int = thumbnailHeight
         self._chunks: list[Chunk] = chunks
         self._info: ClipInfo = info
         self._dest: Path = dest
 
     def run(self) -> None:
-        """Assemble the clip and report."""
+        """Assemble the clip and its thumbnail, then report."""
         try:
+            self._addThumbnail()
             Clipper.assemble(self._chunks, self._info, self._dest)
             self.saved.emit(str(self._dest), self._info)
         except Exception as error:  # noqa: BLE001 - reported to the user
+            self._dest.with_suffix(".jpg").unlink(missing_ok=True)
             self.failed.emit(str(error))
+
+
+    def _addThumbnail(self) -> None:
+        """Save the first frame of a non-blank chunk, the middle one if possible, next to the clip and record it in the info.
+
+        A failure is logged and the clip is saved without a thumbnail.
+        """
+        thumb: Path = self._dest.with_suffix(".jpg")
+        try:
+            self._dest.parent.mkdir(parents=True, exist_ok=True)
+            makeThumbnail(pickSource([chunk.path for chunk in self._chunks]), thumb, self._thumbnailHeight)
+        except (RuntimeError, OSError) as error:
+            log.warning("No thumbnail for %s: %s", self._dest.name, error)
+            return
+        self._info = self._info.model_copy(update={"thumbnail": thumb.name})
 
 
 class RecordingService(QObject):
@@ -360,7 +382,7 @@ class RecordingService(QObject):
         info: ClipInfo = self._buildInfo(selected, settings)
         dest: Path = Clipper.clipPath(settings.appClipsDir, info.game, info)
         buffer.pin(selected)
-        job: ClipJob = ClipJob(selected, info, dest, self)
+        job: ClipJob = ClipJob(selected, info, dest, settings.thumbnail_height, self)
 
         def onFailed(message: str) -> None:
             self._jobDone(job, buffer, selected)

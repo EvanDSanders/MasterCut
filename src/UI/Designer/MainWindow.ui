@@ -286,7 +286,7 @@
            </spacer>
           </item>
           <item>
-           <widget class="QLabel" name="AppLogo">
+           <widget class="AnimatedLogo" name="AppLogo">
             <property name="text">
              <string>TextLabel</string>
             </property>
@@ -352,6 +352,11 @@
    <extends>QWidget</extends>
    <header>editor.h</header>
    <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>AnimatedLogo</class>
+   <extends>QLabel</extends>
+   <header>animatedlogo.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

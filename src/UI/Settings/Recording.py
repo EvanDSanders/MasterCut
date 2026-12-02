@@ -14,6 +14,7 @@ from src.Configuration.DataTypes.RecordingSettings import (
     FPS_CHOICES,
     HEIGHT_CHOICES,
     RAM_CHOICES_MB,
+    THUMBNAIL_CHOICES,
     RecordingSettings,
 )
 
@@ -90,6 +91,8 @@ class Recording(QWidget):
         self.Height: QComboBox = self._choice(form, "Resolution", HEIGHT_CHOICES, "height", lambda v: f"{v}p")
         self.Fps: QComboBox = self._choice(form, "Frame rate", FPS_CHOICES, "fps", lambda v: f"{v} fps")
         self.Bitrate: QComboBox = self._choice(form, "Video bitrate", BITRATE_CHOICES_MBPS, "bitrate_mbps", lambda v: f"{v} Mb/s")
+        self.Thumbnail: QComboBox = self._choice(form, "Thumbnail quality", THUMBNAIL_CHOICES, "thumbnail_height", lambda v: f"{v}p")
+        self.Thumbnail.setToolTip("Thumbnails are never scaled up: a shorter video keeps its own height.")
         self.ClipDuration: QComboBox = self._choice(
             form, "Clip duration", CLIP_DURATION_CHOICES_S, "clip_duration_s", lambda v: f"{v} s" if v < 60 else f"{v // 60} min"
         )
@@ -110,6 +113,7 @@ class Recording(QWidget):
             (self.Height, "height"),
             (self.Fps, "fps"),
             (self.Bitrate, "bitrate_mbps"),
+            (self.Thumbnail, "thumbnail_height"),
             (self.ClipDuration, "clip_duration_s"),
         ):
             combo.blockSignals(True)

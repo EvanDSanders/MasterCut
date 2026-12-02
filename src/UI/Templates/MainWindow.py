@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'MainWindow.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.9.0
+## Created by: Qt User Interface Compiler version 6.12.0
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QGridLayout,
     QHBoxLayout, QLabel, QMainWindow, QPushButton,
     QSizePolicy, QSpacerItem, QVBoxLayout, QWidget)
 
+from src.UI.AnimatedLogo import AnimatedLogo
 from src.UI.Settings.AppConfigure import AppConfigure
 from src.UI.Editor.Editor import Editor
 from src.UI.Library.Library import Library
@@ -224,7 +225,7 @@ class Ui_MainWindow(object):
 
         self.verticalLayout_2.addItem(self.verticalSpacer_2)
 
-        self.AppLogo = QLabel(self.QuickActions)
+        self.AppLogo = AnimatedLogo(self.QuickActions)
         self.AppLogo.setObjectName(u"AppLogo")
 
         self.verticalLayout_2.addWidget(self.AppLogo)

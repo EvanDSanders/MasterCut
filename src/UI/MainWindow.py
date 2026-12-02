@@ -1,19 +1,25 @@
 """Main application window: a home grid of panels, each expandable to fill the window."""
 
+from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-from PySide6.QtGui import QIcon, QKeySequence, QShortcut
+from PySide6.QtGui import QHideEvent, QIcon, QKeySequence, QMouseEvent, QShortcut, QShowEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMainWindow, QMessageBox, QPushButton, QSizePolicy, QSystemTrayIcon, QWidget
 
 from src.BackgroundDetection.AudioDetection import AudioDetection
 from src.BackgroundDetection.Detection import Detection
 from src.Configuration.Config import Config, ReadWrite
+from src.Media.ClipInfo import ClipInfo
 from src.Recorder.RecordingService import DESKTOP_GAME, RecordingService
 from src.System.Hotkey import Hotkey
 from src.UI.Common.Theme import loadIcon
 from src.UI.PickWindow import PickResult, PickWindow
 from src.UI.Templates.MainWindow import Ui_MainWindow
+
+
+LOGO_MARGINS: tuple[int, int, int, int] = (235, 430, 235, 20)
+"""How far (left, top, right, bottom) the logo draws outside its layout slot."""
 
 
 class MainWindow(QMainWindow, Ui_MainWindow):
@@ -47,13 +53,25 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         super().__init__(parent)
         self.setupUi(self)
         self._expanded: Optional[QWidget] = None
+        self._exposeWatched: bool = False
         self._logoIcon: QIcon = loadIcon(recording=service.isRecording if service is not None else False)
         self.AppLogo.clear()
         self.AppLogo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.AppLogo.setMinimumSize(48, 48)
-        self.AppLogo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
-        self.AppLogo.installEventFilter(self)
+        self._logoSlot: QWidget = QWidget(self.QuickActions)
+        self._logoSlot.setMinimumSize(48, 48)
+        self._logoSlot.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
+        self._logoSlot.setStyleSheet("background: transparent;")
+        for spacer in (self.verticalSpacer, self.verticalSpacer_2):
+            spacer.changeSize(20, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        self.verticalLayout_2.replaceWidget(self.AppLogo, self._logoSlot)
+        self.AppLogo.setParent(self.centralWidget())
+        self.AppLogo.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.AppLogo.hide()
+        self._logoSlot.installEventFilter(self)
+        self.centralWidget().installEventFilter(self)
         self._refreshLogo()
+        self.AppLogo.setMode("Recording" if service is not None and service.isRecording else "Idle")
+        self.AppLogo.play()
         self._hotkey: Optional[Hotkey] = hotkey
         self._warnedDesktop: bool = False
         self._manualButton: Optional[QPushButton] = None
@@ -101,6 +119,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             self.SettingsWidget.settingsChanged.connect(service.applySettings)
             service.statusChanged.connect(self.Status.setText)
             service.clipSaved.connect(self._onClipSaved)
+            service.clipSaved.connect(self._onClipThumbnail)
             service.clipSaved.connect(self.LibraryWidget.indexFile)
             service.errorOccurred.connect(self._onError)
             self.Status.setText(service.status)
@@ -164,6 +183,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             content.clearFocus()
         self.QuickActions.show()
         self.BackMenu.hide()
+        self._updateLogoPlayback()
 
     def _openClip(self, path):
         self.expand(self.EditorPanel)
@@ -185,6 +205,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             content.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, not visible)
         self.QuickActions.hide()
         self.BackMenu.show()
+        self._updateLogoPlayback()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Expand a panel when it is clicked at home.
@@ -196,8 +217,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         Returns:
             True if the event was consumed.
         """
-        if watched is self.AppLogo and event.type() == QEvent.Type.Resize:
-            self._refreshLogo()
+        if watched is self.windowHandle() and event.type() == QEvent.Type.Expose:
+            self._updateLogoPlayback()
+        if watched is self._logoSlot:
+            self._onLogoSlotEvent(event)
+        elif watched is self.centralWidget() and event.type() in (QEvent.Type.Resize, QEvent.Type.LayoutRequest):
+            self._placeLogo()
         if (
             self._expanded is None
             and event.type() == QEvent.Type.MouseButtonPress
@@ -208,9 +233,59 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             return True
         return super().eventFilter(watched, event)
 
+    def _onLogoSlotEvent(self, event: QEvent) -> None:
+        """Keep AppLogo over its slot and forward the slot's clicks and wheel to it."""
+        kind = event.type()
+        if kind in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show):
+            self._placeLogo()
+        elif kind == QEvent.Type.Hide:
+            self.AppLogo.hide()
+        elif kind == QEvent.Type.MouseButtonPress and isinstance(event, QMouseEvent):
+            if event.button() == Qt.MouseButton.LeftButton:
+                self.AppLogo.playAt(event.position().x() + LOGO_MARGINS[0])
+        elif kind == QEvent.Type.Wheel and isinstance(event, QWheelEvent):
+            self.AppLogo.adjustSpeed(event.angleDelta().y() / 120.0)
+
+    def _placeLogo(self) -> None:
+        """Size AppLogo to its layout slot grown by ``LOGO_MARGINS`` and draw it above the window's other widgets."""
+        slot = self._logoSlot
+        if not slot.isVisible():
+            return
+        left, top, right, bottom = LOGO_MARGINS
+        origin = slot.mapTo(self.centralWidget(), slot.rect().topLeft())
+        self.AppLogo.setGeometry(origin.x() - left, origin.y() - top, slot.width() + left + right, slot.height() + top + bottom)
+        self.AppLogo.show()
+        self.AppLogo.raise_()
+
     def _refreshLogo(self) -> None:
-        """Fit the active application icon inside AppLogo without stretching it."""
-        self.AppLogo.setPixmap(self._logoIcon.pixmap(self.AppLogo.contentsRect().size()))
+        """Give AppLogo the active application icon, shown until its animation first plays."""
+        self.AppLogo.setFallbackIcon(self._logoIcon)
+
+    def _updateLogoPlayback(self) -> None:
+        """Run the logo animation only while the window is visible, exposed and at home."""
+        handle = self.windowHandle()
+        visible: bool = self.isVisible() and not self.isMinimized() and handle is not None and handle.isExposed()
+        self.AppLogo.setPlaybackAllowed(visible and self._expanded is None)
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
+        """Watch the native window for exposure changes and update the logo playback."""
+        super().showEvent(event)
+        handle = self.windowHandle()
+        if handle is not None and not self._exposeWatched:
+            handle.installEventFilter(self)
+            self._exposeWatched = True
+        self._updateLogoPlayback()
+
+    def hideEvent(self, event: QHideEvent) -> None:  # noqa: N802
+        """Pause the logo animation while hidden."""
+        super().hideEvent(event)
+        self._updateLogoPlayback()
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802
+        """Pause the logo animation while minimized."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.WindowStateChange:
+            self._updateLogoPlayback()
 
     def _onRecordingChanged(self, recording: bool) -> None:
         """Select the recording or idle logo, matching the tray's recording state.
@@ -219,6 +294,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             recording: True while capture is running.
         """
         self._logoIcon = loadIcon(recording=recording)
+        self.AppLogo.setMode("Recording" if recording else "Idle")
         self._refreshLogo()
 
     def _applyHotkey(self) -> None:
@@ -341,6 +417,17 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.Status.setText(f"Clip saved: {getattr(info, 'name', path)}")
         if self._service is not None:
             QTimer.singleShot(4000, lambda: self.Status.setText(self._service.status))
+
+    def _onClipThumbnail(self, path: str, info: object) -> None:
+        """Play the logo animation with the saved clip's thumbnail on the paper.
+
+        Args:
+            path: The clip file.
+            info: Its ``ClipInfo``.
+        """
+        thumbnail: Optional[Path] = info.thumbnailPath(Path(path)) if isinstance(info, ClipInfo) else None
+        if thumbnail is not None:
+            self.AppLogo.play(image=thumbnail)
 
     def _onError(self, message: str) -> None:
         """Tell the user a recording or clip error occurred.

@@ -111,6 +111,7 @@ class ClipInfo(BaseModel):
         height: Video height in pixels.
         fps: Frame rate.
         bitrate_mbps: Nominal video bitrate in Mb/s.
+        thumbnail: File name of the clip's JPEG thumbnail, stored next to the clip; None if it has none.
         app_version: Name of the program that wrote the clip.
     """
 
@@ -131,7 +132,22 @@ class ClipInfo(BaseModel):
     height: int = 0
     fps: int = 0
     bitrate_mbps: int = 0
+    thumbnail: Optional[str] = None
     app_version: str = "MasterCut"
+
+    def thumbnailPath(self, clip: Path) -> Optional[Path]:
+        """Return the thumbnail file of a clip.
+
+        Args:
+            clip: The clip file the thumbnail sits next to.
+
+        Returns:
+            The path, or None if the clip has no thumbnail or the file is missing.
+        """
+        if not self.thumbnail:
+            return None
+        path: Path = clip.with_name(self.thumbnail)
+        return path if path.is_file() else None
 
     @property
     def audio_tracks(self) -> list[str]:
@@ -187,6 +203,7 @@ class ClipInfo(BaseModel):
                 "spans": spans,
                 "other_detected": [g for g in self.other_detected if g not in recorded],
                 "audio": tracks,
+                "thumbnail": None,
             }
         )
 
