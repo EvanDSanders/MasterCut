@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QRect, Qt, QTimer
 from PySide6.QtGui import QHideEvent, QIcon, QKeySequence, QMouseEvent, QShortcut, QShowEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMainWindow, QMessageBox, QPushButton, QSizePolicy, QSystemTrayIcon, QWidget
 
@@ -100,6 +100,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self).activated.connect(self.showHome)
 
         self.SettingsWidget.configLoaded.connect(self.AppConfigureWidget.reload)
+        self.SettingsWidget.settingsChanged.connect(lambda: setRecordingTheme())
         self.AppConfigureWidget.Save.clicked.connect(self.SettingsWidget.saveConfig)
         self.AppConfigureWidget.Load.clicked.connect(self.SettingsWidget.loadConfig)
         self.AppConfigureWidget.windowsChanged.connect(self._syncDetection)
@@ -117,7 +118,6 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             service.manualChanged.connect(self._onManualChanged)
             service.recordingChanged.connect(self._onRecordingChanged)
             self.SettingsWidget.settingsChanged.connect(service.applySettings)
-            self.SettingsWidget.settingsChanged.connect(lambda: setRecordingTheme())
             service.statusChanged.connect(self.Status.setText)
             service.clipSaved.connect(self._onClipSaved)
             service.clipSaved.connect(self._onClipThumbnail)
@@ -255,6 +255,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         left, top, right, bottom = LOGO_MARGINS
         origin = slot.mapTo(self.centralWidget(), slot.rect().topLeft())
         self.AppLogo.setGeometry(origin.x() - left, origin.y() - top, slot.width() + left + right, slot.height() + top + bottom)
+        self.AppLogo.setAnchor(QRect(left, top, slot.width(), slot.height()))
         self.AppLogo.show()
         self.AppLogo.raise_()
 

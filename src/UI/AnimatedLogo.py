@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Optional
 
 import numpy as np
-from PySide6.QtCore import QElapsedTimer, QRectF, QSize, Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QRect, QRectF, QSize, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon, QImage, QMouseEvent, QPainter, QWheelEvent
 from PySide6.QtWidgets import QLabel, QWidget
 
@@ -254,6 +254,9 @@ class AnimatedLogo(QLabel):
 
     Clicking the right half plays at full speed; the left half plays 20x slower.
     The mouse wheel changes the speed, also while playing.
+
+    The first frame's picture (the box) is scaled to the width of the anchor slot and
+    placed at its bottom center; the rest of the scene may overflow the slot.
     """
 
     def __init__(self, parent: Optional[QWidget] = None, fps: float = 60.0, frameSize: Optional[int] = None) -> None:
@@ -281,6 +284,8 @@ class AnimatedLogo(QLabel):
         self._speed = 1.0
         self._current: Optional[_Frame] = None
         self._full = QSize()
+        self._anchor: Optional[QRect] = None
+        self._box: Optional[QRectF] = None
         self._fallback = QIcon()
         self._clock = QElapsedTimer()
         self._timer = QTimer(self)
@@ -288,6 +293,14 @@ class AnimatedLogo(QLabel):
         self._timer.setInterval(16)
         self._timer.timeout.connect(self._tick)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    def setAnchor(self, rect: Optional[QRect]) -> None:
+        """Set the slot (in this widget's coordinates) the box must fit the width of and sit at the bottom center of.
+
+        Everything else in the scene may draw outside it. ``None`` uses the whole widget.
+        """
+        self._anchor = rect
+        self._refresh()
 
     def setFallbackIcon(self, icon: QIcon) -> None:
         """Set the icon shown until the first frame of the animation is rendered."""
@@ -375,6 +388,8 @@ class AnimatedLogo(QLabel):
             return
         self._current = _Frame(image, left, top)
         self._full = QSize(fullWidth, fullHeight)
+        if index == 0 and not image.isNull():
+            self._box = QRectF(left, top, image.width(), image.height())
         self._refresh()
 
     def _tick(self) -> None:
@@ -398,13 +413,20 @@ class AnimatedLogo(QLabel):
         frame = self._current
         if frame is None:
             if not self._fallback.isNull():
-                self._fallback.paint(painter, rect, Qt.AlignmentFlag.AlignCenter)
+                self._fallback.paint(painter, self._anchor or rect, Qt.AlignmentFlag.AlignCenter)
         elif not frame.image.isNull() and not self._full.isEmpty():
-            scale = min(rect.width() / self._full.width(), rect.height() / self._full.height())
-            x = rect.x() + (rect.width() - self._full.width() * scale) / 2 + frame.left * scale
-            y = rect.y() + (rect.height() - self._full.height() * scale) / 2 + frame.top * scale
-            target = QRectF(x, y, frame.image.width() * scale, frame.image.height() * scale)
-            painter.drawImage(target, frame.image, QRectF(frame.image.rect()))
+            slot = self._anchor or rect
+            box = self._box
+            if box is not None:
+                scale = slot.width() / box.width()
+                originX = slot.x() + slot.width() / 2 - box.center().x() * scale
+                originY = slot.y() + slot.height() - box.bottom() * scale
+            else:
+                scale = min(rect.width() / self._full.width(), rect.height() / self._full.height())
+                originX = rect.x() + (rect.width() - self._full.width() * scale) / 2
+                originY = rect.y() + (rect.height() - self._full.height() * scale) / 2
+            target = QRectF(originX + frame.left * scale, originY + frame.top * scale, frame.image.width() * scale, frame.image.height() * scale)
+            painter.drawImage(target, frame.image)
         painter.end()
 
     def playAt(self, x: float) -> None:

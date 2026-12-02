@@ -12,6 +12,7 @@ BITRATE_CHOICES_MBPS: tuple[int, ...] = (4, 8, 12)
 THUMBNAIL_CHOICES: tuple[int, ...] = (240, 360, 480, 720, 1080)
 CLIP_DURATION_CHOICES_S: tuple[int, ...] = (15, 30, 60, 180)
 AUDIO_TIMING_CHOICES: tuple[str, ...] = ("wallclock", "samples")
+THEME_CHOICES: tuple[str, ...] = ("full", "simplified", "off", "qt_original")
 HISTORY_MAX_S: int = 7200
 """Largest rolling history: two hours."""
 
@@ -28,6 +29,8 @@ class RecordingSettings(BaseModel):
         fps: Capture frame rate.
         bitrate_mbps: Nominal video bitrate in Mb/s.
         thumbnail_height: Height of a clip's thumbnail in pixels. A video that is shorter keeps its own height.
+        theme_mode: UI theme: ``full`` is the app theme tinted by state, ``simplified`` the untinted app theme with
+            only the window background tinted, ``off`` the untinted app theme, ``qt_original`` no app theme (Qt's own look).
         tint_saturation: Saturation of the red that replaces gray and white in the UI while recording (0 = no tint).
         tint_value: Brightness factor of the tinted colours while recording (1 = unchanged).
         idle_tint_saturation: Saturation of the cyan that replaces gray and white in the UI while idle (0 = no tint).
@@ -52,6 +55,7 @@ class RecordingSettings(BaseModel):
     fps: Literal[30, 60] = 30
     bitrate_mbps: Literal[4, 8, 12] = 8
     thumbnail_height: Literal[240, 360, 480, 720, 1080] = 480
+    theme_mode: Literal["full", "simplified", "off", "qt_original"] = "full"
     tint_saturation: float = Field(default=0.6, ge=0.0, le=1.0)
     tint_value: float = Field(default=1.7, ge=0.0, le=2.0)
     idle_tint_saturation: float = Field(default=0.2, ge=0.0, le=1.0)

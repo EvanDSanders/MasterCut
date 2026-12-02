@@ -25,7 +25,7 @@ RECORDING_HUE: float = 0.0
 """Hue (0-1) that gray and white are tinted with while recording: red."""
 
 _COLOR: re.Pattern[str] = re.compile(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(,\s*[\d.]+\s*)?\)")
-_applied: Optional[tuple[bool, float, float, float, float]] = None
+_applied: Optional[tuple[bool, str, float, float, float, float]] = None
 
 
 def loadIcon(recording: bool = False) -> QIcon:
@@ -35,6 +35,16 @@ def loadIcon(recording: bool = False) -> QIcon:
         recording: True to load AppIconRecording.png instead of AppIcon.png.
     """
     return QIcon(str(RECORDING_ICON_PATH if recording else ICON_PATH))
+
+
+def _loadCss(file: Path) -> Optional[str]:
+    """Return the ``CSS`` string of one ``*.css.py`` file, or None if it cannot be loaded."""
+    spec = importlib.util.spec_from_file_location(f"_css_{file.name.split('.')[0]}", file)
+    if spec is None or spec.loader is None:
+        return None
+    module: ModuleType = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.CSS
 
 
 def loadStyleSheet() -> str:
@@ -49,12 +59,9 @@ def loadStyleSheet() -> str:
     files: list[Path] = sorted(THEME_DIR.glob("*.css.py"), key=lambda p: (p.name != "QWidget.css.py", p.name))
     sheets: list[str] = []
     for file in files:
-        spec = importlib.util.spec_from_file_location(f"_css_{file.name.split('.')[0]}", file)
-        if spec is None or spec.loader is None:
-            continue
-        module: ModuleType = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        sheets.append(module.CSS)
+        css = _loadCss(file)
+        if css is not None:
+            sheets.append(css)
     return "\n".join(sheets)
 
 
@@ -89,24 +96,43 @@ def tintNeutrals(css: str, hue: float, saturation: float, valueScale: float) -> 
     return _COLOR.sub(replace, css)
 
 
+def _backgroundCss() -> str:
+    """The rules that colour the main window's background: ``QMainWindow`` and the central widget."""
+    window: str = _loadCss(THEME_DIR / "QMainWindow.css.py") or ""
+    generic: str = _loadCss(THEME_DIR / "QWidget.css.py") or ""
+    match = re.search(r"background-color:[^;]*;", generic)
+    central: str = f"QWidget#centralwidget {{\n    {match.group(0)}\n}}\n" if match else ""
+    return window + central
+
+
 @lru_cache(maxsize=1)
-def _bake(idleSaturation: float, idleValue: float, recordingSaturation: float, recordingValue: float) -> tuple[str, str]:
+def _bake(mode: str, idleSaturation: float, idleValue: float, recordingSaturation: float, recordingValue: float) -> tuple[str, str]:
     base: str = loadStyleSheet()
+    if mode == "qt_original":
+        return "", ""
+    if mode == "off":
+        return base, base
+    if mode == "simplified":
+        background: str = _backgroundCss()
+        return (
+            base + tintNeutrals(background, IDLE_HUE, idleSaturation, idleValue),
+            base + tintNeutrals(background, RECORDING_HUE, recordingSaturation, recordingValue),
+        )
     return (
         tintNeutrals(base, IDLE_HUE, idleSaturation, idleValue),
         tintNeutrals(base, RECORDING_HUE, recordingSaturation, recordingValue),
     )
 
 
-def _tintKey() -> tuple[float, float, float, float]:
+def _tintKey() -> tuple[str, float, float, float, float]:
     settings: RecordingSettings = Config.getSettings()
-    return settings.idle_tint_saturation, settings.idle_tint_value, settings.tint_saturation, settings.tint_value
+    return settings.theme_mode, settings.idle_tint_saturation, settings.idle_tint_value, settings.tint_saturation, settings.tint_value
 
 
 def bakeStyleSheets() -> tuple[str, str]:
-    """Build the idle (cyan tinted) and the recording (red tinted) style sheet for the current tint settings.
+    """Build the idle (cyan tinted) and the recording (red tinted) style sheet for the current theme settings.
 
-    Both are built together and cached until a tint setting changes.
+    Both are built together and cached until a theme or tint setting changes. ``simplified`` tints only the window background, ``off`` tints nothing and ``qt_original`` has no sheet.
 
     Returns:
         ``(idle, recording)``. Switching between them later only costs applying a ready string.
@@ -117,11 +143,11 @@ def bakeStyleSheets() -> tuple[str, str]:
 def setRecordingTheme(recording: Optional[bool] = None) -> None:
     """Apply the idle or the recording style sheet to the application.
 
-    Does nothing if that theme is already applied with the current tint settings.
+    Does nothing if that theme is already applied with the current theme settings.
 
     Args:
         recording: True for the red tinted theme. None keeps the current theme (idle at first), which
-            picks up changed tint settings.
+            picks up changed theme settings.
     """
     global _applied
     app: Optional[QApplication] = QApplication.instance()
@@ -129,7 +155,7 @@ def setRecordingTheme(recording: Optional[bool] = None) -> None:
         return
     if recording is None:
         recording = bool(_applied and _applied[0])
-    key: tuple[bool, float, float, float, float] = (recording, *_tintKey())
+    key: tuple[bool, str, float, float, float, float] = (recording, *_tintKey())
     if _applied == key:
         return
     app.setStyleSheet(bakeStyleSheets()[1 if recording else 0])

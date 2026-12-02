@@ -15,6 +15,7 @@ from src.Configuration.DataTypes.RecordingSettings import (
     FPS_CHOICES,
     HEIGHT_CHOICES,
     RAM_CHOICES_MB,
+    THEME_CHOICES,
     THUMBNAIL_CHOICES,
     RecordingSettings,
 )
@@ -103,6 +104,10 @@ class Recording(QWidget):
         )
         self.AudioTiming.setToolTip("Use Sample count if recorded audio plays in short bursts. Applies on the next recording.")
         self.AudioCheck: QSpinBox = self._spin(form, "Audio recheck (s)", "audio_check_s", 1, 60)
+        self.Theme: QComboBox = self._choice(
+            form, "Theme", THEME_CHOICES, "theme_mode", {"full": "Full", "simplified": "Simplified", "off": "Off", "qt_original": "Qt Original"}.get
+        )
+        self.Theme.setToolTip("Full tints the whole app theme by recording state, Simplified only the window background, Off tints nothing, Qt Original uses no app theme.")
         self.IdleTintSaturation: QDoubleSpinBox = self._dspin(form, "Idle tint saturation", "idle_tint_saturation")
         self.IdleTintValue: QDoubleSpinBox = self._dspin(form, "Idle tint brightness", "idle_tint_value")
         self.TintSaturation: QDoubleSpinBox = self._dspin(form, "Recording tint saturation", "tint_saturation")
@@ -125,6 +130,7 @@ class Recording(QWidget):
             (self.AudioTiming, "audio_timing"),
             (self.Thumbnail, "thumbnail_height"),
             (self.ClipDuration, "clip_duration_s"),
+            (self.Theme, "theme_mode"),
         ):
             combo.blockSignals(True)
             combo.setCurrentIndex(max(0, combo.findData(getattr(settings, field))))
