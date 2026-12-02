@@ -76,6 +76,24 @@ def test_ids_and_names() -> None:
     assert safeName("///") == "Unknown"
 
 
+def test_overlapping_jobs_protect_chunks_across_buffer_views():
+    from collections import Counter
+    with tempfile.TemporaryDirectory() as root:
+        directory = Path(root)
+        _make(directory, 1_000_000, 2)
+        pins = Counter()
+        first = Buffer(directory, 1, 1, pins)
+        second = Buffer(directory, 1, 1, pins)
+        chunks = first.chunks()
+        first.pin(chunks)
+        second.pin(chunks[1:])
+        first.unpin(chunks)
+        first.prune(now=2_000)
+        assert [c.path for c in first.chunks()] == [chunks[1].path]
+        second.unpin(chunks[1:])
+        assert first.prune(now=2_000) == [chunks[1].path]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

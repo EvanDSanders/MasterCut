@@ -12,8 +12,9 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QObject, QStandardPaths, QDir, Signal
+from PySide6.QtCore import QObject, QStandardPaths, QDir, QLockFile, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
+
 
 
 class SingleInstance(QObject):
@@ -24,6 +25,7 @@ class SingleInstance(QObject):
     """
 
     openRequested = Signal()
+    quitRequested = Signal()
 
     def __init__(self, name: str = "MasterCut", parent: Optional[QObject] = None) -> None:
         """Create the guard (does not acquire yet).
@@ -36,6 +38,8 @@ class SingleInstance(QObject):
         self._name: str = f"{name}-{getpass.getuser()}"
         directory: str = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation)
         self._pidFile: Path = Path(directory or QDir.tempPath()) / f"{self._name}.pid"
+        self._lock = QLockFile(str(self._pidFile.with_suffix(".lock")))
+        self._lock.setStaleLockTime(0)
         self._server: QLocalServer = QLocalServer(self)
         self._server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
         self._server.newConnection.connect(self._onConnection)
@@ -51,16 +55,23 @@ class SingleInstance(QObject):
         Returns:
             True if this process now owns the instance lock.
         """
+        if not self._lock.tryLock(0):
+            return False
+        # An older GUI version may already own the socket without holding the file lock.
         if self._request(b"ping") is not None:
+            self._lock.unlock()
             return False
         QLocalServer.removeServer(self._name)
-        return self._listen()
+        self._listen()
+        return True
 
     def release(self) -> None:
-        """Release the lock and remove the pid file. Safe to call repeatedly."""
+        """Close the control socket and release the instance lock."""
         if self._server.isListening():
             self._server.close()
             self._pidFile.unlink(missing_ok=True)
+        if self._lock.isLocked():
+            self._lock.unlock()
 
     def openOther(self) -> bool:
         """Ask the running instance to show its window.
@@ -79,6 +90,14 @@ class SingleInstance(QObject):
         Returns:
             True if the other instance is gone and this process acquired the lock.
         """
+        if self._request(b"quit") == b"quitting":
+            # Let the recorder finalize accepted saves and the editor finish an export.
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                if self.acquire():
+                    return True
+                time.sleep(0.1)
+            return False
         pid: Optional[int] = self._otherPid()
         if pid is None or pid == os.getpid():
             return self.acquire()
@@ -135,10 +154,8 @@ class SingleInstance(QObject):
             pid: int = int(self._pidFile.read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             return None
-        cmdline: Path = Path(f"/proc/{pid}/cmdline")
-        if cmdline.parent.parent.exists() and b"MasterCut" not in (cmdline.read_bytes() if cmdline.exists() else b""):
-            return None
-        return pid
+        ok, owner, _host, _app = self._lock.getLockInfo()
+        return pid if ok and owner == pid else None
 
     @staticmethod
     def _signal(pid: int, sig: int) -> None:
@@ -154,6 +171,7 @@ class SingleInstance(QObject):
             sock: QLocalSocket = self._server.nextPendingConnection()
             sock.readyRead.connect(lambda s=sock: self._handle(s))
             sock.disconnected.connect(sock.deleteLater)
+            self._handle(sock)
 
     def _handle(self, sock: QLocalSocket) -> None:
         """Answer one client command."""
@@ -162,6 +180,10 @@ class SingleInstance(QObject):
         command: bytes = bytes(sock.readLine()).strip()
         if command == b"open":
             self.openRequested.emit()
+        elif command == b"quit":
+            sock.write(b"quitting")
+            sock.flush()
+            self.quitRequested.emit()
         elif command == b"pid":
             sock.write(str(os.getpid()).encode())
         elif command == b"ping":

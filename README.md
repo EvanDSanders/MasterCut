@@ -1,7 +1,7 @@
 # MasterCut
 A Windows and Linux video clipping app. It keeps a rolling buffer of the game you are playing and saves the moment that just happened as a clip.
 
-Linux/X11 works today. The Windows backends are not written yet.
+Linux/X11 and Windows share the recorder controls, clip format and PyAV editor. Windows uses Windows Graphics Capture for an individual game, WASAPI for audio and a separate display source for manual desktop capture. The Windows backend has automated media and integration tests. Live game and audio qualification requires a physical Windows machine.
 
 ## What it does
 - **Records the right window.** Add games on the Configure tab by window class, title, glob or regex. Every open match lights up yellow; the one you focused most recently is recorded and lights up red. Other windows never replace it.
@@ -12,15 +12,32 @@ Linux/X11 works today. The Windows backends are not written yet.
 - **Edits:** trim, per-track volume and mute, Save (replace) or Save New (`Clips/Exports/Clip_<name>_<ID>.<format>`). Tracks that never had a device are hidden; sections without a device are hatched red.
 - **Records the desktop** (the display under the mouse) or a window or display you pick.
 
-## Requirements
-- Python 3.12, `ffmpeg` on the path, PipeWire or PulseAudio with `pactl` and `parec`, an X11 session.
-- `pip install -r requirements.txt`
+## Run on Windows
 
-## Run
+Use 64-bit Python 3.12 or 3.13 and an FFmpeg build with `ffmpeg.exe` on PATH. PyAV supplies the codec libraries for editing and Windows buffer encoding. The shared clip saver invokes the FFmpeg command to join completed chunks. Process-isolated audio needs Windows build 20348 or later.
+
+Open PowerShell in the folder containing `run.bat`. The launcher creates a virtual environment using `python` and installs the Windows dependencies. Check the installation and then open the app.
+
+```powershell
+.\run.bat --doctor
+.\run.bat
 ```
-./run.sh            # or: python3 -m src.MasterCut
+
+1. In **Configure Apps**, add a **Glob** rule for your game's executable. Enable the rule and tick **MasterCut Enabled**.
+2. Focus the game and wait at least 35 seconds. Press **Ctrl+Alt+C** for the default 30-second clip, or use **Take Clip**. Settings lets you change the hotkey and history length.
+3. In **Library**, double-click the clip. Drag the trim handles, mute any unwanted tracks, and use **Save New** or **Export**. **Save** asks for confirmation before replacing a clip inside the managed Clips folder.
+4. For a game audio check, play a distinct sound in another app while recording the game. Add a microphone on its own input rule. Export each track separately and listen to it.
+
+To test window capture first, close the main app and run `.\run.bat --check-window`. It opens two test windows and checks that the target redraws under a covering window. Then test your actual game with motion, minimize/restore and its usual fullscreen mode. To repeat the focus-only check, run `.\run.bat --match glob --target "notepad.exe"`.
+
+## Run on Linux/X11
+
+Use Python 3.12, FFmpeg on PATH, an X11 session and PipeWire or PulseAudio with `pactl` and `parec`. Install the requirements and launch from the repository root.
+
+```sh
+python3 -m pip install -r requirements.txt
+./run.sh
 ```
-Tick **MasterCut Enabled** to start recording detected windows.
 
 ## Develop
 ```
@@ -41,4 +58,4 @@ Shared segments are recreated on resize and released when capture ends.
 Frames are scaled and converted to YUV420 before entering ffmpeg, reducing pipe
 traffic. Actual capture rate depends on hardware; encoded FPS may include
 duplicated frames and is not a measure of unique captured frames.
-Settings are stored in `~/.config/MasterCut/settings.json`. See `structure.md` for the code layout and `MasterCut-Plan.md` for the plan.
+Windows stores settings under `%APPDATA%\MasterCut` and the clip index under `%LOCALAPPDATA%\MasterCut\State`. Linux stores settings under `~/.config/MasterCut` and the index under the XDG state directory. See `structure.md` for the code layout and `MasterCut-Plan.md` for the plan.

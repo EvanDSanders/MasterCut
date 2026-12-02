@@ -7,7 +7,6 @@ from typing import Any
 from PySide6.QtCore import QCoreApplication
 
 from src.Configuration.DataTypes.Window import Window
-from src.Platforms.LinuxX11.Detection import X11Detection
 
 WINDOWS: list[Window] = [
     Window(match_type="class", pattern="konsole", name="Konsole"),
@@ -21,7 +20,11 @@ def main() -> int:
     """Hook X11, print focus events and callbacks until interrupted."""
     app: QCoreApplication = QCoreApplication(sys.argv)
     signal.signal(signal.SIGINT, lambda *_: app.quit())
-    det: X11Detection = X11Detection(WINDOWS)
+    from src.MasterCut import createDetection
+    det = createDetection()
+    if det is None:
+        return 1
+    det.setWindows(WINDOWS)
     det.focusChanged.connect(lambda i: print(f"[focus]     {i}"))
     det.windowFocused.connect(lambda w, i: print(f"[CALLBACK]  matched   '{w.name}' ({w.match_type}:{w.pattern}) -> {i.title!r}"))
     det.windowUnfocused.connect(lambda w: print(f"[CALLBACK]  unmatched '{w.name}'"))

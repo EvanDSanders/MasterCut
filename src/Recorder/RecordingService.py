@@ -1,6 +1,8 @@
 """Owns the recording state: starts and stops capture, follows the detected window, takes clips."""
 
+from collections import Counter
 import logging
+import sys
 import shutil
 import time
 from datetime import datetime, timezone
@@ -129,6 +131,7 @@ class RecordingService(QObject):
         self._window: Optional[WindowInfo] = None
         self._capture: Optional[CaptureThread] = None
         self._jobs: list[ClipJob] = []
+        self._pins = Counter()
         self._timeline: list[tuple[float, Optional[str]]] = []
         self._detected: list[tuple[float, tuple[str, ...]]] = []
         self._kind: SourceKind = "window"
@@ -190,7 +193,7 @@ class RecordingService(QObject):
     def buffer(self) -> Buffer:
         """A view of the buffer folder with the current settings."""
         settings: RecordingSettings = Config.getSettings()
-        return Buffer(settings.bufferDir, settings.chunk_s, settings.history_s)
+        return Buffer(settings.bufferDir, settings.chunk_s, settings.history_s, self._pins)
 
     def start(self) -> None:
         """Begin following detection and maintaining the buffer."""
@@ -345,7 +348,7 @@ class RecordingService(QObject):
             cut: Time the footage should reach.
             deadline: Give up waiting and use what exists.
         """
-        buffer: Buffer = Buffer(settings.bufferDir, settings.chunk_s, settings.history_s)
+        buffer: Buffer = Buffer(settings.bufferDir, settings.chunk_s, settings.history_s, self._pins)
         chunks: list[Chunk] = buffer.complete(self.isRecording)
         if self.isRecording and chunks and chunks[-1].end < cut and time.time() < deadline:
             QTimer.singleShot(CLIP_POLL_MS, lambda: self._finishClip(settings, cut, deadline))
@@ -621,6 +624,16 @@ class RecordingService(QObject):
 
     def _memoryMb(self) -> float:
         """Return proportional memory use of this process and the encoder, in MB (0 if unknown)."""
+        if sys.platform == "win32":
+            import psutil
+            owner = psutil.Process()
+            total = 0
+            for process in [owner, *owner.children(recursive=True)]:
+                try:
+                    total += process.memory_info().rss
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    continue
+            return total / (1024 * 1024)
         pids: list[str] = ["self"]
         if self._capture is not None and self._capture.encoderPid:
             pids.append(str(self._capture.encoderPid))

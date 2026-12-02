@@ -25,6 +25,10 @@ def createDetection() -> Optional[Detection]:
     Returns:
         The platform detector, or None if the platform is not supported yet.
     """
+    if sys.platform == "win32":
+        from src.Platforms.Windows.Detection import WindowsDetection
+
+        return WindowsDetection()
     if sys.platform.startswith("linux"):
         from src.Platforms.LinuxX11.Detection import X11Detection
 
@@ -38,6 +42,10 @@ def createAudioDetection() -> Optional[AudioDetection]:
     Returns:
         The platform detector, or None if the platform is not supported yet.
     """
+    if sys.platform == "win32":
+        from src.Platforms.Windows.AudioDetection import WindowsAudioDetection
+
+        return WindowsAudioDetection()
     if sys.platform.startswith("linux"):
         from src.Platforms.LinuxX11.AudioDetection import PulseAudioDetection
 
@@ -51,6 +59,10 @@ def createProvider() -> Optional[WindowProvider]:
     Returns:
         The platform provider, or None if the platform is not supported yet.
     """
+    if sys.platform == "win32":
+        from src.Platforms.Windows.WindowProvider import WindowsWindowProvider
+
+        return WindowsWindowProvider()
     if sys.platform.startswith("linux"):
         from src.Platforms.LinuxX11.WindowProvider import X11WindowProvider
 
@@ -64,7 +76,42 @@ def main() -> int:
     Returns:
         The process exit code.
     """
-    app: QApplication = QApplication(sys.argv)
+    if len(sys.argv) > 1:
+        import argparse
+        parser = argparse.ArgumentParser(description="Open MasterCut or test window detection.")
+        parser.add_argument("--match", choices=("class", "substring", "glob", "regex"), default="glob")
+        parser.add_argument("--target", action="append", help="monitor a window rule (repeatable)")
+        parser.add_argument("--check-window", action="store_true", help="test native Windows capture with two visible test windows")
+        parser.add_argument("--doctor", action="store_true", help="check installed media dependencies")
+        parser.add_argument("--gui", action="store_true", help="open the desktop app")
+        args = parser.parse_args()
+        if args.check_window:
+            if sys.platform != "win32":
+                parser.error("--check-window requires a Windows desktop")
+            from src.Platforms.Windows.CheckCapture import check
+            return check()
+        if args.doctor:
+            import shutil
+            import av
+            absent = []
+            for name, mode in (("libx264", "w"), ("aac", "w")):
+                av.codec.Codec(name, mode)
+            if sys.platform == "win32":
+                from importlib import import_module
+                for module in ("windows_capture", "soundcard", "winaudio", "mss", "psutil"):
+                    try:
+                        import_module(module)
+                    except (OSError, ImportError) as exc:
+                        absent.append(f"{module}: {exc}")
+            ffmpeg = shutil.which("ffmpeg")
+            print(f"PyAV {av.__version__} with H.264 and AAC. FFmpeg for saving clips: {ffmpeg or 'missing'}")
+            if absent:
+                print("\n".join(absent), file=sys.stderr)
+            return int(not ffmpeg or bool(absent))
+        if args.target:
+            from src.Monitor import monitor
+            return monitor(createDetection, args.match, args.target)
+    app: QApplication = QApplication(sys.argv[:1])
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     app.setApplicationName("MasterCut")
     app.setDesktopFileName("MasterCut")
@@ -81,7 +128,7 @@ def main() -> int:
         if not instance.killOther():
             QMessageBox.critical(None, "MasterCut", "Could not stop the other instance.")
             return 1
-    app.aboutToQuit.connect(instance.release)
+    instance.quitRequested.connect(app.quit)
     ReadWrite.load()
     detection: Optional[Detection] = createDetection()
     provider: Optional[WindowProvider] = createProvider()
@@ -117,7 +164,10 @@ def main() -> int:
     if detection is not None:
         app.aboutToQuit.connect(detection.stop)
     window.show()
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        instance.release()
 
 
 if __name__ == "__main__":

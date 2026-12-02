@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Callable, Optional
 
 import av
@@ -53,6 +54,7 @@ class _AudioWriter:
         self.stream = out.add_stream("aac", rate=rate, layout="stereo")
         if track.name:
             self.stream.metadata["title"] = track.name
+            self.stream.metadata["handler_name"] = track.name
         self.resampler = av.AudioResampler(format="fltp", layout="stereo", rate=rate, frame_size=AUDIO_FRAME)
 
     def feedUntil(self, out: "av.container.OutputContainer", seconds: float) -> None:
@@ -129,7 +131,19 @@ def exportClip(
         raise ValueError(f"Unsupported export format '{ext}'.")
     if endMs <= startMs:
         raise ValueError("Export range is empty.")
-    isGif: bool = ext == ".gif"
+    output = Path(dest)
+    if Path(source).resolve() == output.resolve() or (output.exists() and output.samefile(source)):
+        raise ValueError("Choose a different export destination to preserve the source. Use Save to replace a managed clip.")
+    with TemporaryDirectory(prefix=".mastercut-export-", dir=output.parent) as staging:
+        partial = Path(staging) / ("export" + ext)
+        _encode(source, str(partial), ext, startMs, endMs, tracks, progress, metadata)
+        partial.replace(output)
+    if progress is not None:
+        progress(1.0)
+
+
+def _encode(source, dest, ext, startMs, endMs, tracks, progress, metadata):
+    isGif = ext == ".gif"
     with av.open(source) as inp, av.open(dest, "w", format=FORMATS[ext]) as out:
         if metadata:
             out.metadata.update(metadata)
@@ -165,8 +179,8 @@ def exportClip(
                 w.feedUntil(out, seconds + 0.25)
             if progress is not None:
                 progress(min(1.0, max(0.0, seconds / span)))
+        if lastPts < 0:
+            raise ValueError("The selected range contains no video frames.")
         out.mux(vout.encode(None))
         for w in writers:
             w.finish(out)
-    if progress is not None:
-        progress(1.0)
