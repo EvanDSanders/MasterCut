@@ -23,6 +23,9 @@ MAX_AHEAD_FRAMES: int = SAMPLE_RATE // 5
 RETRY_S: float = 2.0
 """Wait before restarting a source program that exited."""
 
+MAX_BEHIND_FRAMES: int = SAMPLE_RATE // 10
+"""Sound still queued when the track is this far (100 ms) behind the clock is stale; it is replaced by silence."""
+
 READ_BYTES: int = 65536
 
 CONNECT_GRACE_S: float = 0.3
@@ -131,6 +134,12 @@ class AudioFeeder(threading.Thread):
                     data = carry + data
                     usable: int = len(data) // FRAME_BYTES * FRAME_BYTES
                     carry = data[usable:]
+                    stale: int = min(expected - written - MAX_BEHIND_FRAMES, usable // FRAME_BYTES)
+                    if stale > 0:
+                        self._writeAll(self._silence[: min(stale * FRAME_BYTES, len(self._silence))])
+                        written += min(stale, len(self._silence) // FRAME_BYTES)
+                        data = data[stale * FRAME_BYTES :]
+                        usable -= stale * FRAME_BYTES
                     if usable:
                         self._writeAll(data[:usable])
                         written += usable // FRAME_BYTES
