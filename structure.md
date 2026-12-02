@@ -155,12 +155,29 @@ MasterCut Structure
         > Icons
 
 - Tests/
-  - test_buffer.py
-    > Buffer, clip information and audio-gap tests. `python -m Tests.test_buffer`
-  - test_detection.py
-    > Manual window detection check
-  - test_shm.py
-    > Synthetic-pixel tests for SHM, resize, socket fallback and YUV frame composition. Run `python -m unittest Tests.test_shm -v` in X11 for native checks
+  > pytest suite. `pytest` from the repository root; see `TestPlan.md`
+  - conftest.py
+    > Sandboxed HOME/XDG paths, per-test CONFIG isolation, Qt teardown, layer markers, shared fixtures (`sample_video`, `chunk_dir`, `fake_pactl`, `hold`)
+  - support/
+    > `fakes.py` (fake sources, providers, detection, capture, encoder), `media.py` (synthetic video), `qt.py` (mouse and wheel event helpers)
+  - unit/
+    > Data and function tests: rules, settings, config IO, clip info, buffer, clipper, encoder, audio feeder, capture thread, detection, hotkey, repository, thumbnails, PulseAudio backend
+  - qt/
+    > Headless Qt tests: settings forms, rule rows, Configure Apps panel, tray, dialogs, theme, library, main window, recording service, editor widgets and panel
+  - integration/
+    > Real ffmpeg and PyAV: recording pipeline, export options
+  - x11/
+    > Native MIT-SHM and window capture tests; skipped without an X server
+  - xvfb/
+    > X11 detection and capture against a private Xvfb with synthetic window-manager properties; skipped without the Xvfb binary
+  - windows/
+    > Windows backend through fake `windows_capture` / `winaudio` modules; runs on every OS
+  - slow/
+    > Real-time audio/video sync test (`-m slow`)
+  - manual/
+    > `detection_check.py`, a script to watch live window detection. Not collected
+  - tools/
+    > `function_coverage.py`, the function and module coverage report and gate
 
 - - - Video File Structure - - -
 

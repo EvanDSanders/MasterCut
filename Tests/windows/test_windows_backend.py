@@ -5,6 +5,7 @@ import sys
 import tempfile
 import types
 import unittest
+import pytest
 from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
@@ -22,6 +23,8 @@ from src.Platforms.Windows.WindowProvider import WindowSource
 from src.Recorder.Buffer import Buffer
 from src.Recorder.Clipper import assemble
 from src.Storage.ClipRepository import ClipRepository
+
+pytestmark = pytest.mark.ffmpeg
 
 
 class WindowsBackendTests(unittest.TestCase):

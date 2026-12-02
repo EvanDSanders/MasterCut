@@ -224,3 +224,7 @@ __marimo__/
 # MasterCut-Plan.md
 
 **.blend[1-9]
+
+# Test output
+coverage.json
+junit.xml

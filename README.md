@@ -42,9 +42,22 @@ python3 -m pip install -r requirements.txt
 ## Develop
 ```
 src/UI/Compile.sh                 # after editing any Designer/*.ui
-python3 -m Tests.test_buffer
-python3 -m unittest Tests.test_shm -v  # native checks need an X11 session
 ```
+
+### Tests
+
+```sh
+python3 -m pip install -r requirements-dev.txt   # pytest, pytest-qt, pytest-cov, coverage
+xvfb-run -a python3 -m pytest                    # everything except the slow real-time tests
+python3 -m pytest Tests/unit Tests/qt            # no X server needed (Qt runs offscreen)
+python3 -m pytest -m slow                        # A/V sync stall test, about 20 s of real time
+python3 -m pytest --cov --cov-report=term-missing
+```
+
+Tests live in `Tests/unit`, `Tests/qt` (headless Qt), `Tests/integration` (real ffmpeg),
+`Tests/x11` (needs an X server), `Tests/xvfb` (starts its own private Xvfb), `Tests/windows` (Windows backend, mocked, runs anywhere) and
+`Tests/slow`. ffmpeg must be on PATH. See `TestPlan.md` for the strategy and `Tests/tools/function_coverage.py`
+for the function and module coverage gate used in CI (`.github/workflows/tests.yml`).
 
 ### Capture performance and fallback
 

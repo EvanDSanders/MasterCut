@@ -1,6 +1,6 @@
 """SHM and fallback checks using only synthetic test pixels, not the user's desktop.
 
-Run ``python -m unittest Tests.test_shm`` in an X11 session for native checks.
+Run ``pytest Tests/x11`` in an X11 session (or under ``xvfb-run``) for native checks.
 Native checks skip when DISPLAY or MIT-SHM is unavailable.
 """
 
@@ -8,31 +8,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-import numpy as np
-
 from src.Platforms.LinuxX11.Shm import ShmReader
-from src.Recorder.Capture import FrameComposer
-from src.Recorder.WindowProvider import Frame
-
-
-class ComposerTests(unittest.TestCase):
-    """Check the shared encoder format for both capture paths."""
-
-    def test_yuv_size_and_letterbox(self) -> None:
-        """Both input sizes produce exactly one fixed-size YUV420 frame."""
-        composer = FrameComposer(320, 180)
-        for width, height in ((64, 64), (128, 72), (66, 38)):
-            pixels = np.full((height, width, 4), 255, dtype=np.uint8)
-            result = composer.compose(Frame(width, height, pixels.tobytes()))
-            self.assertEqual(len(result), 320 * 180 * 3 // 2)
-            self.assertGreater(result[90 * 320 + 160], 200)
-        square = composer.compose(Frame(64, 64, bytes([255]) * (64 * 64 * 4)))
-        self.assertEqual(square[90 * 320], 16)
-
-    def test_disabled(self) -> None:
-        """The diagnostic override avoids loading native SHM libraries."""
-        with patch.dict(os.environ, {"MASTERCUT_NO_SHM": "1"}):
-            self.assertIsNone(ShmReader.create())
 
 
 @unittest.skipUnless(os.environ.get("DISPLAY"), "Requires an X11 session")

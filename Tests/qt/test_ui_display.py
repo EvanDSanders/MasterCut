@@ -173,7 +173,7 @@ class DisplayTests(unittest.TestCase):
         panel.deleteLater()
 
     def test_logo_tracks_recording_signal(self) -> None:
-        """Recording state switches AppLogo's image and returns to the idle image."""
+        """Recording state switches AppLogo's animation mode and fallback icon, and returns to idle."""
         service = RecordingService(None, Mock())
         window = MainWindow(service=service)
         window.show()
@@ -181,12 +181,10 @@ class DisplayTests(unittest.TestCase):
         for recording in (False, True, False):
             service.recordingChanged.emit(recording)
             self.app.processEvents()
-            actual = window.AppLogo.pixmap()
-            expected = loadIcon(recording).pixmap(window.AppLogo.contentsRect().size())
-            self.assertFalse(actual.isNull())
-            self.assertEqual(actual.toImage(), expected.toImage())
-            self.assertLessEqual(actual.width(), window.AppLogo.width())
-            self.assertLessEqual(actual.height(), window.AppLogo.height())
+            self.assertEqual(window.AppLogo._mode, "Recording" if recording else "Idle")
+            expected = loadIcon(recording).pixmap(64, 64).toImage()
+            self.assertEqual(window._logoIcon.pixmap(64, 64).toImage(), expected)
+            self.assertIs(window.AppLogo._fallback, window._logoIcon)
         window.close()
         window.deleteLater()
 

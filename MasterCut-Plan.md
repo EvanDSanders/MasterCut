@@ -155,7 +155,7 @@ Engineering references: [OBS Core API](https://docs.obsproject.com/reference-cor
 
 ## Test plan and definition of done
 
-**Test execution.** Unit tests cover duration math, focus ordering, validation, path containment, request deduplication and metadata joins. Integration tests use timestamped video, A/B tones and a fake capture worker. Native tests use real windows, a second unrelated app, two displays where available and an actual audio input. Run the FR/UR checks on both supported platforms. A mock pass alone cannot close a native requirement.
+**Test execution.** The concrete test strategy, layout and CI setup are in `TestPlan.md`. Unit tests cover duration math, focus ordering, validation, path containment, request deduplication and metadata joins. Integration tests use timestamped video, A/B tones and a fake capture worker. Native tests use real windows, a second unrelated app, two displays where available and an actual audio input. Run the FR/UR checks on both supported platforms. A mock pass alone cannot close a native requirement.
 
 | Failure exercise | Evidence required |
 |---|---|

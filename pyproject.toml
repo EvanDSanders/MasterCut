@@ -1,0 +1,42 @@
+# Tool configuration only. MasterCut is run from the repository root (see run.sh).
+
+[tool.pytest.ini_options]
+testpaths = ["Tests"]
+norecursedirs = ["Tests/manual", "Tests/support", "Tests/tools"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --import-mode=importlib --timeout=60 -m \"not slow\""
+qt_api = "pyside6"
+markers = [
+    "unit: pure Python tests",
+    "qt: needs a QApplication (offscreen)",
+    "integration: real ffmpeg / PyAV / sqlite",
+    "x11: needs an X server with MIT-SHM and Composite",
+    "xvfb: starts its own private Xvfb (never touches the desktop); skipped when Xvfb is missing",
+    "ffmpeg: needs the ffmpeg binary",
+    "posix: skipped on Windows (select on pipes, signals, shell scripts, python-xlib)",
+    "windows: Windows backend, mocked, runs on any OS",
+    "slow: real-time test, nightly only",
+    "timing: sensitive to host speed",
+]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+omit = [
+    "src/UI/Templates/*",
+    "src/UI/Common/*.css.py",
+    "src/UI/PatchTemplates.py",
+    "src/Monitor.py",
+    "src/Platforms/Windows/CheckCapture.py",
+    "*/__init__.py",
+]
+
+[tool.coverage.report]
+fail_under = 88
+show_missing = true
+skip_empty = true
+exclude_also = [
+    "if __name__ == .__main__.:",
+    "@abstractmethod",
+    "raise NotImplementedError",
+]
