@@ -5,7 +5,7 @@ from typing import Optional
 
 import numpy as np
 from PySide6.QtCore import QIODevice, QObject
-from PySide6.QtMultimedia import QAudio, QAudioFormat, QAudioSink, QMediaDevices
+from PySide6.QtMultimedia import QAudioFormat, QAudioSink, QMediaDevices, QtAudio
 
 from src.Media.Audio import SAMPLE_RATE, gainEnvelope
 from src.UI.Editor.AudioTrack import AudioTrack
@@ -167,14 +167,14 @@ class AudioMixer(QObject):
         self._device.setCursor(self._expected(positionMs))
         if self._sink is None:
             return
-        if self._sink.state() == QAudio.State.SuspendedState:
+        if self._sink.state() == QtAudio.State.SuspendedState:
             self._sink.resume()
-        elif self._sink.state() in (QAudio.State.StoppedState, QAudio.State.IdleState):
+        elif self._sink.state() in (QtAudio.State.StoppedState, QtAudio.State.IdleState):
             self._sink.start(self._device)
 
     def pause(self) -> None:
         """Pause audio."""
-        if self._sink is not None and self._sink.state() == QAudio.State.ActiveState:
+        if self._sink is not None and self._sink.state() == QtAudio.State.ActiveState:
             self._sink.suspend()
 
     def sync(self, positionMs: int, force: bool = False) -> None:
