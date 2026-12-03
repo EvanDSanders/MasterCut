@@ -10,6 +10,7 @@ Linux/X11 and Windows share the recorder controls, clip format and PyAV editor. 
 - **Records audio on fixed tracks:** Game Audio (the recorded app's own sound), then one track per audio rule. Devices that come and go never shift tracks. Matching devices light up orange.
 - **Stores clip information** in the file (time, length, game, other detected games, audio device connections, ...).
 - **Edits:** trim, per-track volume and mute, Save (replace) or Save New (`Clips/Exports/Clip_<name>_<ID>.<format>`). Tracks that never had a device are hidden; sections without a device are hatched red.
+  Export and Save New mix all unmuted tracks into one stereo stream matching preview playback; Save keeps separate tracks for further editing. Middle-click a track to mute it. Double-middle-click toggles boost mode, allowing wheel/drag adjustments up to 300%; disabling boost clamps all its segments to 100%. Saturation follows the active volume range. Boosted or summed audio is clipped safely if it exceeds the output range.
 - **Records the desktop** (the display under the mouse) or a window or display you pick.
 
 ## Run on Windows

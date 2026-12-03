@@ -97,6 +97,7 @@ class ExportWorker(QThread):
         metadata: Optional[dict[str, str]] = None,
         final: Optional[str] = None,
         parent: Optional[QWidget] = None,
+        mixAudio: bool = False,
     ) -> None:
         """Create the worker.
 
@@ -109,17 +110,19 @@ class ExportWorker(QThread):
             metadata: Container tags to write.
             final: If given, ``dest`` is renamed to this path after a successful export.
             parent: Optional Qt parent.
+            mixAudio: True to combine tracks into one stream matching preview playback.
         """
         super().__init__(parent)
         self._args = (source, dest, startMs, endMs, tracks)
         self._metadata: Optional[dict[str, str]] = metadata
         self._final: Optional[str] = final
+        self._mixAudio: bool = mixAudio
 
     def run(self) -> None:
         """Export and report the result."""
         dest: str = self._args[1]
         try:
-            exportClip(*self._args, metadata=self._metadata)
+            exportClip(*self._args, metadata=self._metadata, mixAudio=self._mixAudio)
             if self._final is not None:
                 os.replace(dest, self._final)
             self.succeeded.emit(self._final or dest)
@@ -134,10 +137,10 @@ class Editor(QWidget, Ui_Editor):
 
     Import loads one file into the player, tracks and mixer. Export asks for a
     destination, adds the format's extension if missing, and writes the region
-    between the start and end tabs with the unmuted audio tracks.
+    between the start and end tabs with the unmuted audio tracks mixed together.
 
     Save replaces the loaded clip (only clips inside the ``Clips`` folder) with that
-    region and mix. Save New writes the same to ``Clips/Exports/Clip_<name>_<ID>``. Both store
+    region, keeping separate tracks for editing. Save New writes a mix to ``Clips/Exports/Clip_<name>_<ID>``. Both store
     updated clip information in the file.
 
     Signals:
@@ -421,9 +424,15 @@ class Editor(QWidget, Ui_Editor):
         """
         assert self._source is not None
         tracks: list[ExportTrack] = [track for _index, track in self._exportTracks()]
+        mixAudio: bool = not reload
+        if mixAudio:
+            info = info.mixedAudio()
+        if Path(dest).suffix.lower() == ".gif":
+            info = info.model_copy(update={"audio": []})
         self._reloadAfter: bool = reload
         self._exporter = ExportWorker(
-            self._source, dest, self.VideoTrack.start, self.VideoTrack.end, tracks, metadataTags(info), final, self
+            self._source, dest, self.VideoTrack.start, self.VideoTrack.end, tracks, metadataTags(info), final, self,
+            mixAudio=mixAudio,
         )
         self._updateButtons()
         self._exporter.succeeded.connect(self._onExported)

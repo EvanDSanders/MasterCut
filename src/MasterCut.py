@@ -1,5 +1,6 @@
 """MasterCut entry point. Run from the repo root with ``python -m src.MasterCut``."""
 
+import os
 import signal
 import sys
 from typing import Optional
@@ -119,7 +120,7 @@ def main() -> int:
     setRecordingTheme(False)  # default tint for the conflict dialog; re-applied once the config is loaded
     instance: SingleInstance = SingleInstance()
     if not instance.acquire():
-        choice: Choice = RunningConflict().ask()
+        choice: Choice = Choice.KILL if os.environ.pop("MASTERCUT_RELOAD", None) else RunningConflict().ask()
         if choice == Choice.OPEN_EXIT:
             instance.openOther()
             return 0

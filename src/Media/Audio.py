@@ -12,6 +12,9 @@ SAMPLE_RATE: int = 44100
 PEAK_BINS: int = 8192
 """Maximum number of min/max bins kept for waveform drawing."""
 
+MAX_VOLUME: float = 3.0
+"""Maximum gain when a track's boost mode is enabled (300%)."""
+
 
 @dataclass
 class AudioStreamData:
@@ -48,13 +51,15 @@ class TrackSettings:
 
     Attributes:
         breaksMs: Sorted break positions in milliseconds.
-        volumes: Per-segment volume, 0.0 - 1.0.
+        volumes: Per-segment gain, 0.0 - 3.0 (above 1.0 requires boost mode).
         muted: Mute flag, stored apart from ``volumes`` so unmuting restores them.
+        boosted: Whether adjustments may exceed 100%.
     """
 
     breaksMs: list[int] = field(default_factory=list)
     volumes: list[float] = field(default_factory=lambda: [1.0])
     muted: bool = False
+    boosted: bool = False
 
 
 def gainEnvelope(breaksMs: Sequence[int], volumes: Sequence[float], startSample: int, count: int, rate: int) -> np.ndarray:

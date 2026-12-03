@@ -2,9 +2,9 @@
 
 import numpy as np
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 
-from Tests.support.qt import double, move, press, release, wheel
+from Tests.support.qt import double, mouse, move, press, release, wheel
 from src.Media.Audio import AudioStreamData
 from src.Media.ClipInfo import AudioTrackInfo, TimeSpan
 from src.UI.Editor.AudioTrack import DISCONNECTED_VALUE, MIN_VOLUME, TRACK_HEIGHT, AudioTrack, mapRange, volumeColor
@@ -138,6 +138,44 @@ def test_middle_click_toggles_mute_without_touching_volumes(track) -> None:
     assert track.muted and track._settings.volumes == [0.7] and track.count == [1]
     press(track, 100, 10, Qt.MouseButton.MiddleButton)
     assert not track.muted
+
+
+@pytest.mark.parametrize("muted", [False, True])
+def test_double_middle_toggles_boost_without_changing_mute(track, muted) -> None:
+    """The initial middle press must not leave the double-click gesture muted."""
+    track.setMuted(muted)
+    for boosted in (True, False):
+        press(track, 100, 10, Qt.MouseButton.MiddleButton)
+        release(track, 100, 10, Qt.MouseButton.MiddleButton)
+        track.mouseDoubleClickEvent(mouse(QEvent.Type.MouseButtonDblClick, 100, 10, Qt.MouseButton.MiddleButton))
+        release(track, 100, 10, Qt.MouseButton.MiddleButton)
+        assert track.boosted == boosted and track.muted == muted
+
+
+def test_boost_range_wheel_drag_and_clamp(track) -> None:
+    """Boost permits 300%; disabling it clamps every segment without destroying breaks."""
+    track.addBreak(5000)
+    track.setBoosted(True)
+    wheel(track, 100, 5)
+    assert track.segmentVolume(0) == pytest.approx(1.5)
+    press(track, _x(7000), 25)
+    move(track, _x(7000), -500)
+    release(track, _x(7000), -500)
+    assert track.segmentVolume(1) == 3.0
+    assert track.snapshot().boosted
+    track.setBoosted(False)
+    assert track._settings.volumes == [1.0, 1.0]
+    assert track._settings.breaksMs == [5000]
+
+
+def test_boost_saturation_accounts_for_full_range() -> None:
+    """100%, 200%, 300% remain distinct valid colors in boost mode."""
+    colors = [volumeColor(2, gain, False, boosted=True) for gain in (1, 2, 3)]
+    assert all(color.isValid() for color in colors)
+    assert colors[0].saturationF() < colors[1].saturationF() < colors[2].saturationF()
+    assert colors[-1].saturationF() == pytest.approx(0.9, abs=0.01)
+    assert volumeColor(2, 3, True, boosted=True).saturationF() == 0
+    assert volumeColor(2, 3, False, connected=False, boosted=True).valueF() == pytest.approx(0.6, abs=0.01)
 
 
 def test_snapshot_is_a_copy(track) -> None:

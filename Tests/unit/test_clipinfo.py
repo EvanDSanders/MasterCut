@@ -57,6 +57,19 @@ def test_trimmed_drops_connections_outside_the_range() -> None:
     assert trimmed.audio[0].connected == [] and not trimmed.audio[0].everConnected
 
 
+def test_mixed_audio_unions_connections_without_changing_original() -> None:
+    """The exported mixed stream is present when any of its sources was connected."""
+    original = _info(audio=[
+        AudioTrackInfo(name="Game", connected=[TimeSpan(start_s=0, end_s=3), TimeSpan(start_s=8, end_s=10)]),
+        AudioTrackInfo(name="Mic", connected=[TimeSpan(start_s=2, end_s=6)]),
+    ])
+    result = original.mixedAudio()
+    assert result.audio_tracks == ["Mix"]
+    assert _spans(result.audio[0].connected) == [(0, 6), (8, 10)]
+    assert _spans(original.audio[0].connected) == [(0, 3), (8, 10)]
+    assert _info(audio=[]).mixedAudio().audio == []
+
+
 def test_games_lists_recorded_before_detected_without_duplicates() -> None:
     assert _info().games == ["A", "B", "C"]
 

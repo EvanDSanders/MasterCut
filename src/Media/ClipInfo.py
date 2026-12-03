@@ -154,6 +154,22 @@ class ClipInfo(BaseModel):
         """Audio track names in stream order."""
         return [track.name for track in self.audio]
 
+    def mixedAudio(self) -> "ClipInfo":
+        """Return metadata for a single mixed stream, connected when any selected source was connected.
+
+        Merge overlapping source spans so reopening an export displays the actual
+        mixed track rather than stale per-source tracks or false device gaps.
+        """
+        if not self.audio:
+            return self.model_copy()
+        spans: list[TimeSpan] = []
+        for span in sorted((s for t in self.audio for s in t.connected), key=lambda s: s.start_s):
+            if spans and span.start_s <= spans[-1].end_s:
+                spans[-1].end_s = max(spans[-1].end_s, span.end_s)
+            else:
+                spans.append(span.model_copy())
+        return self.model_copy(update={"audio": [AudioTrackInfo(name="Mix", connected=spans)]})
+
     def trimmed(self, startMs: int, endMs: int, keep: list[int], name: str, clipId: Optional[str] = None) -> "ClipInfo":
         """Return the metadata of the sub-clip ``[startMs, endMs)`` that keeps only some audio tracks.
 

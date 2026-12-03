@@ -64,6 +64,18 @@ def test_tracks_are_summed_and_clipped(qtbot) -> None:
     assert (_mix(device, 5) == -32768).all()
 
 
+def test_boost_is_audible_and_clips_safely(qtbot) -> None:
+    """Preview applies boosted gain instead of wrapping int16 samples."""
+    track = _track(qtbot, 5000)
+    track.setBoosted(True)
+    track._adjust(0, 2.0)
+    device = MixerDevice()
+    device.setTracks([track])
+    assert (_mix(device, 20) == 15000).all()
+    track.data.samples[:] = 20000
+    assert (_mix(device, 20) == 32767).all()
+
+
 def test_reading_past_the_end_gives_silence_after_the_audio(qtbot) -> None:
     device = MixerDevice()
     device.setTracks([_track(qtbot, 500, frames=100)])

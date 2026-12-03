@@ -43,7 +43,7 @@ def test_import_library_waveforms_and_muted_track_export(sample_video: Path, tmp
                 editor.Export.click()
                 until(lambda: editor._exporter is None)
                 success.assert_called_once()
-                assert probe(str(output)).audioNames == ["Mic"]
+                assert probe(str(output)).audioNames == ["Mix"]
             window.LibraryWidget.table.cellDoubleClicked.emit(0, 0)
             until(editor.Export.isEnabled)
             assert {row["path"] for row in library.list()} == {source, str(output.resolve())}

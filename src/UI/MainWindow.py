@@ -1,11 +1,12 @@
 """Main application window: a home grid of panels, each expandable to fill the window."""
 
+import sys
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QObject, QRect, Qt, QTimer
-from PySide6.QtGui import QHideEvent, QIcon, QKeySequence, QMouseEvent, QShortcut, QShowEvent, QWheelEvent
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMainWindow, QMessageBox, QPushButton, QSizePolicy, QSystemTrayIcon, QWidget
+from PySide6.QtCore import QEvent, QObject, QProcess, QProcessEnvironment, QRect, Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QHideEvent, QIcon, QKeySequence, QMouseEvent, QShortcut, QShowEvent, QWheelEvent
+from PySide6.QtWidgets import QApplication, QDialog, QGraphicsOpacityEffect, QLabel, QMainWindow, QMessageBox, QPushButton, QSizePolicy, QSystemTrayIcon, QWidget
 
 from src.BackgroundDetection.AudioDetection import AudioDetection
 from src.BackgroundDetection.Detection import Detection
@@ -17,6 +18,9 @@ from src.UI.Common.Theme import loadIcon, setRecordingTheme
 from src.UI.PickWindow import PickResult, PickWindow
 from src.UI.Templates.MainWindow import Ui_MainWindow
 
+
+HYPER_CHESS_APP_ID: int = 3830210
+BABA_APP_ID: int = 736260
 
 LOGO_MARGINS: tuple[int, int, int, int] = (235, 430, 235, 20)
 """How far (left, top, right, bottom) the logo draws outside its layout slot."""
@@ -94,6 +98,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.LibraryWidget.openRequested.connect(self._openClip)
         self.EditorWidget.clipWritten.connect(self.LibraryWidget.indexFile)
         self.EditorWidget.imported.connect(self.LibraryWidget.indexFile)
+        self._addLauncherButtons()
         self.BackMenu.clicked.connect(self.showHome)
         self.ToTray.clicked.connect(self.close)
         self.Exit.clicked.connect(self._requestExit)
@@ -153,6 +158,42 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.showNormal()
         self.raise_()
         self.activateWindow()
+
+    def _addLauncherButtons(self) -> None:
+        """Add the dotted, half-transparent Hyper, BaBa and Reload buttons left of MasterCut Enabled."""
+        actions = (
+            ("Hyper", "Launch Hyper Chess on Steam", lambda: self._launchSteam(HYPER_CHESS_APP_ID)),
+            ("BaBa", "Launch Baba Is You on Steam", lambda: self._launchSteam(BABA_APP_ID)),
+            ("Reload", "Start a new MasterCut and close this one", self._reload),
+        )
+        layout = self.horizontalLayout_2
+        index: int = layout.indexOf(self.MasterCutEnabled)
+        for text, tip, handler in actions:
+            button = QPushButton(text, self.centralWidget())
+            button.setToolTip(tip)
+            button.setStyleSheet("QPushButton { border: 1px dotted palette(text); background: transparent; padding: 3px 10px; }")
+            effect = QGraphicsOpacityEffect(button)
+            effect.setOpacity(0.5)
+            button.setGraphicsEffect(effect)
+            button.clicked.connect(handler)
+            layout.insertWidget(index, button)
+            index += 1
+
+    @staticmethod
+    def _launchSteam(appId: int) -> None:
+        """Ask Steam to start a game through its URL handler."""
+        QDesktopServices.openUrl(QUrl(f"steam://rungameid/{appId}"))
+
+    def _reload(self) -> None:
+        """Start a new MasterCut that takes over from this one, which it then closes."""
+        process = QProcess()
+        environment = QProcessEnvironment.systemEnvironment()
+        environment.insert("MASTERCUT_RELOAD", "1")
+        process.setProcessEnvironment(environment)
+        process.setProgram(sys.executable)
+        process.setArguments(["-m", "src.MasterCut", *sys.argv[1:]])
+        process.setWorkingDirectory(str(Path(__file__).resolve().parents[2]))
+        process.startDetached()
 
     def _requestExit(self) -> None:
         """Confirm Exit Now during capture, unless Shift is currently held.

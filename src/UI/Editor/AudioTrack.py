@@ -7,7 +7,7 @@ from PySide6.QtCore import QLine, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen, QWheelEvent
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from src.Media.Audio import AudioStreamData, TrackSettings
+from src.Media.Audio import MAX_VOLUME, AudioStreamData, TrackSettings
 from src.UI.Editor.VideoTrack import TRACK_MARGIN, paintHatch
 
 TRACK_HEIGHT: int = 32
@@ -55,26 +55,28 @@ DISCONNECTED_VALUE: float = 0.6
 """HSV value of a section where no device was connected."""
 
 
-def volumeColor(index: int, volume: float, muted: bool, connected: bool = True) -> QColor:
+def volumeColor(index: int, volume: float, muted: bool, connected: bool = True, boosted: bool = False) -> QColor:
     """Color for a track segment.
 
     Hue comes from the track index (36 degrees per track, wrapping every ten).
-    Saturation maps volume 0.01..1.0 to 0.1..0.9, and is 0 when muted or at or
+    Saturation maps gain 0..the active maximum (100% or 300%) to 0.1..0.9, and is 0 when muted or at or
     below 0.01. Value is 1.0 above 0.01, else 0.6; it is also 0.6 where no device
     was connected.
 
     Args:
         index: Track index, 0-based.
-        volume: Segment volume, 0.0 - 1.0.
+        volume: Segment gain, 0.0 - 3.0.
         muted: Whether the track is muted.
         connected: False for a section during which no device was connected.
+        boosted: True to scale saturation against the boosted maximum of 300%.
 
     Returns:
         The color.
     """
     hue: float = mapRange(index % 10, 0, 10, 0, 360)
     audible: bool = volume > MIN_VOLUME
-    saturation: float = mapRange(volume, 0.0, 1.0, 0.1, 0.9) if audible and not muted else 0.0
+    maximum: float = MAX_VOLUME if boosted else 1.0
+    saturation: float = mapRange(min(maximum, max(0.0, volume)), 0.0, maximum, 0.1, 0.9) if audible and not muted else 0.0
     value: float = 1.0 if audible and connected else DISCONNECTED_VALUE
     return QColor.fromHsvF(hue / 360.0, saturation, value)
 
@@ -84,7 +86,8 @@ class AudioTrack(QWidget):
 
     Left drag changes the volume of the segment under the cursor, a double click
     adds a break, a right click near a break removes it (averaging the volumes),
-    and a middle click toggles mute. Mute is stored apart from the volumes.
+    and a middle click toggles mute. Double-middle-click toggles the boosted range
+    (up to 300%) without changing mute. Mute is stored apart from the volumes.
     """
 
     changed = Signal()
@@ -104,6 +107,7 @@ class AudioTrack(QWidget):
         self.data: Optional[AudioStreamData] = None
         self._duration: int = 0
         self._settings: TrackSettings = TrackSettings()
+        self._muteBeforeMiddle: bool = False
         self._position: int = 0
         self._start: int = 0
         self._end: int = 0
@@ -130,7 +134,26 @@ class AudioTrack(QWidget):
 
     def snapshot(self) -> TrackSettings:
         """Copy of the current volume settings, safe to use from another thread."""
-        return TrackSettings(list(self._settings.breaksMs), list(self._settings.volumes), self._settings.muted)
+        return TrackSettings(list(self._settings.breaksMs), list(self._settings.volumes), self._settings.muted, self._settings.boosted)
+
+    @property
+    def boosted(self) -> bool:
+        """True while this track allows gain up to 300%."""
+        return self._settings.boosted
+
+    def setBoosted(self, boosted: bool) -> None:
+        """Toggle the boosted range; disabling it clamps every segment to 100%.
+
+        Args:
+            boosted: Whether to allow gain above 100%.
+        """
+        if self._settings.boosted == boosted:
+            return
+        self._settings.boosted = boosted
+        if not boosted:
+            self._settings.volumes = [min(1.0, volume) for volume in self._settings.volumes]
+        self.update()
+        self.changed.emit()
 
     def setData(self, data: AudioStreamData) -> None:
         """Attach decoded audio and redraw.
@@ -367,7 +390,7 @@ class AudioTrack(QWidget):
         hovered: bool = self._mouseX is not None
         label, labelRect = self._labelLayout(painter, axis)
         volumes: list[float] = self._settings.volumes
-        colors: list[QColor] = [volumeColor(self.index, v, self._settings.muted) for v in volumes]
+        colors: list[QColor] = [volumeColor(self.index, v, self._settings.muted, boosted=self.boosted) for v in volumes]
 
         for segment, color in enumerate(colors):
             area = QRectF(edges[segment], 0, edges[segment + 1] - edges[segment], self.height())
@@ -376,7 +399,7 @@ class AudioTrack(QWidget):
             for left, right, connected in self._pieces(edges[segment], edges[segment + 1]):
                 painter.save()
                 painter.setClipRect(QRectF(left, 0, right - left, self.height()), Qt.ClipOperation.IntersectClip)
-                fill = color if connected else volumeColor(self.index, volumes[segment], self._settings.muted, False)
+                fill = color if connected else volumeColor(self.index, volumes[segment], self._settings.muted, False, self.boosted)
                 fill = QColor(fill)
                 fill.setAlpha(100)
                 painter.fillPath(outline, fill)
@@ -440,7 +463,9 @@ class AudioTrack(QWidget):
         else:
             segment = 0
         volume: float = self._settings.volumes[segment]
-        return f"{self.displayName}  {round(volume * 100)}%" + ("  (muted)" if self._settings.muted else "")
+        return (f"{self.displayName}  {round(volume * 100)}%"
+                + ("  (boost)" if self.boosted else "")
+                + ("  (muted)" if self._settings.muted else ""))
 
     def _labelLayout(self, painter: QPainter, axis: QRectF) -> tuple[str, QRectF]:
         """Place the label on the side of the track away from the mouse.
@@ -486,6 +511,7 @@ class AudioTrack(QWidget):
             self._dragSegment = self._segmentAt(x)
             self._dragY = event.position().y()
         elif button == Qt.MouseButton.MiddleButton:
+            self._muteBeforeMiddle = self.muted
             self.setMuted(not self._settings.muted)
         elif button == Qt.MouseButton.RightButton:
             near: Optional[int] = self._nearBreak(x)
@@ -507,13 +533,14 @@ class AudioTrack(QWidget):
         self.update()
 
     def _adjust(self, segment: int, delta: float) -> None:
-        """Change a segment's volume, clamped to 0.0 - 1.0.
+        """Change a segment's gain, clamped to 0..100% (or 300% in boost mode).
 
         Args:
             segment: Segment index.
             delta: Volume change.
         """
-        volume: float = max(0.0, min(1.0, self._settings.volumes[segment] + delta))
+        maximum: float = MAX_VOLUME if self.boosted else 1.0
+        volume: float = max(0.0, min(maximum, self._settings.volumes[segment] + delta))
         if volume != self._settings.volumes[segment]:
             self._settings.volumes[segment] = volume
             self.changed.emit()
@@ -542,13 +569,18 @@ class AudioTrack(QWidget):
             self.update()
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
-        """Add a break at the cursor.
+        """Add a break with left-double-click or toggle boost with middle-double-click.
 
         Args:
             event: The mouse event.
         """
         if event.button() == Qt.MouseButton.LeftButton:
             self.addBreak(self._toMs(event.position().x()))
+        elif event.button() == Qt.MouseButton.MiddleButton:
+            # Qt delivers the first press before the double-click event. Undo its
+            # mute toggle so the gesture changes only boost mode.
+            self.setMuted(self._muteBeforeMiddle)
+            self.setBoosted(not self.boosted)
 
     def leaveEvent(self, event) -> None:
         """Forget the mouse position so the label returns to the left.

@@ -141,7 +141,8 @@ def test_export_adds_the_missing_extension_and_reports_success(qtbot, editor: Ed
     out = target.with_suffix(".mp4")
     assert out.is_file() and editor.written == [str(out)] and box.kinds() == ["information"]
     assert editor.Name.text() == "mine" and editor.comboBox.currentText() == "MP4"
-    assert probe(str(out)).audioNames == ["Game", "Mic"] and editor.Export.isEnabled()
+    assert probe(str(out)).audioNames == ["Mix"] and editor.Export.isEnabled()
+    assert readInfo(out).audio_tracks == ["Mix"]
 
 
 def test_export_writes_only_the_chosen_region_and_new_clip_information(qtbot, editor: Editor, sample_video: Path, tmp_path: Path, monkeypatch) -> None:
@@ -154,10 +155,10 @@ def test_export_writes_only_the_chosen_region_and_new_clip_information(qtbot, ed
     editor.exportCurrent()
     _done(qtbot, editor)
     media = probe(str(out))
-    assert abs(media.durationMs - 600) <= 120 and media.audioNames == ["Mic"]
+    assert abs(media.durationMs - 600) <= 120 and media.audioNames == ["Mix"]
     info = readInfo(out)
     assert info.game == "Imported" and info.name == "region" and abs(info.duration_s - 0.6) < 1e-6
-    assert info.audio_tracks == ["Mic"] and (info.width, info.height) == (64, 48)
+    assert info.audio_tracks == ["Mix"] and (info.width, info.height) == (64, 48)
 
 
 def test_cancelled_export_does_nothing(qtbot, editor: Editor, sample_video: Path, monkeypatch) -> None:
@@ -195,6 +196,8 @@ def test_save_new_writes_to_the_exports_folder(qtbot, editor: Editor, sample_vid
     (out,) = Config.getSettings().exportDir.iterdir()
     assert re.fullmatch(r"Clip_My_Clip_ best_[A-Z0-9]{3}\.mkv", out.name)
     assert readInfo(out).name == out.stem and editor.written == [str(out)]
+    assert probe(str(out)).audioNames == ["Mix"]
+    assert readInfo(out).audio_tracks == ["Mix"]
 
 
 def test_save_new_picks_another_name_when_the_first_exists(qtbot, editor: Editor, sample_video: Path, monkeypatch) -> None:
@@ -254,6 +257,7 @@ def test_save_replaces_the_clip_after_confirmation_and_reloads_it(qtbot, editor:
     editor.Player.clear.assert_called()
     _done(qtbot, editor)
     assert abs(probe(str(clip)).durationMs - 500) <= 120
+    assert probe(str(clip)).audioNames == ["Game", "Mic"]
     info = readInfo(clip)
     assert info.id == "AAA111" and info.name == "Tagged" and abs(info.duration_s - 0.5) < 1e-6
     assert editor.written == [str(clip)] and editor._source == str(clip)

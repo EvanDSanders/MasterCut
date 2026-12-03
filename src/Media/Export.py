@@ -67,9 +67,7 @@ class _AudioWriter:
         target: int = min(self.last, self.first + int(seconds * self.rate))
         while self.pos < target:
             count: int = min(AUDIO_FRAME, self.last - self.pos)
-            chunk: np.ndarray = self.track.data.samples[self.pos : self.pos + count].astype(np.float32)
-            s: TrackSettings = self.track.settings
-            chunk *= gainEnvelope(s.breaksMs, s.volumes, self.pos, count, self.rate)[:, None]
+            chunk: np.ndarray = self._samples(count)
             frame = av.AudioFrame.from_ndarray(
                 np.clip(chunk, -32768, 32767).astype(np.int16).reshape(1, -1), format="s16", layout="stereo"
             )
@@ -78,6 +76,16 @@ class _AudioWriter:
             frame.time_base = Fraction(1, self.rate)
             self._encode(out, self.resampler.resample(frame))
             self.pos += count
+
+    def _samples(self, count: int) -> np.ndarray:
+        """Return gain-adjusted float samples at the current source position."""
+        chunk: np.ndarray = self.track.data.samples[self.pos : self.pos + count].astype(np.float32)
+        settings: TrackSettings = self.track.settings
+        if settings.muted:
+            chunk.fill(0)
+        else:
+            chunk *= gainEnvelope(settings.breaksMs, settings.volumes, self.pos, count, self.rate)[:, None]
+        return chunk
 
     def finish(self, out: "av.container.OutputContainer") -> None:
         """Drain the resampler and encoder.
@@ -100,6 +108,41 @@ class _AudioWriter:
             out.mux(self.stream.encode(frame))
 
 
+class _MixWriter(_AudioWriter):
+    """Encode a bounded-memory stereo sum matching the editor preview.
+
+    Gains are applied before summing and clipping, so quiet boosted sources retain
+    their relative level. Shorter tracks contribute silence; different sample rates
+    are interpolated onto the first track's clock.
+    """
+
+    def __init__(self, out: "av.container.OutputContainer", tracks: list[ExportTrack], startMs: int, endMs: int) -> None:
+        """Create one mixed output stream from a nonempty list of source tracks."""
+        super().__init__(out, ExportTrack(tracks[0].data, name="Mix"), startMs, endMs)
+        self.tracks: list[ExportTrack] = tracks
+        self.last = min(int(endMs * self.rate / 1000), max(round(len(t.data.samples) * self.rate / t.data.sampleRate) for t in tracks))
+
+    def _samples(self, count: int) -> np.ndarray:
+        """Mix one output block, preserving each track's source-relative volume breaks."""
+        output: np.ndarray = np.zeros((count, 2), dtype=np.float32)
+        times: np.ndarray = (self.pos + np.arange(count)) / self.rate
+        for track in self.tracks:
+            if track.settings.muted or not len(track.data.samples):
+                continue
+            positions: np.ndarray = times * track.data.sampleRate
+            # Only read the source samples intersecting this block, not the entire track.
+            first: int = max(0, int(np.floor(positions[0])))
+            last: int = min(len(track.data.samples), int(np.ceil(positions[-1])) + 2)
+            if first >= last:
+                continue
+            source: np.ndarray = track.data.samples[first:last].astype(np.float32)
+            source *= gainEnvelope(track.settings.breaksMs, track.settings.volumes, first, len(source), track.data.sampleRate)[:, None]
+            axis: np.ndarray = np.arange(first, last)
+            for channel in range(2):
+                output[:, channel] += np.interp(positions, axis, source[:, channel], left=0, right=0)
+        return output
+
+
 def exportClip(
     source: str,
     dest: str,
@@ -108,11 +151,13 @@ def exportClip(
     tracks: list[ExportTrack],
     progress: Optional[Callable[[float], None]] = None,
     metadata: Optional[dict[str, str]] = None,
+    mixAudio: bool = False,
 ) -> None:
     """Write ``[startMs, endMs)`` of ``source`` to ``dest``.
 
     Video is re-encoded to H.264 (GIF for ``.gif``). Each track becomes its own
-    AAC stream with its volume envelope applied. GIF output has no audio.
+    AAC stream with its volume envelope applied, or all tracks become one mixed
+    stream when ``mixAudio`` is True. GIF output has no audio.
 
     Args:
         source: Input media path. It is only read.
@@ -122,6 +167,8 @@ def exportClip(
         tracks: Audio tracks to include.
         progress: Called with a 0..1 fraction while encoding.
         metadata: Container tags to write, e.g. the clip information.
+        mixAudio: Sum selected tracks into one playable stereo stream instead of
+            creating alternate audio streams. Save uses separate streams for editing.
 
     Raises:
         ValueError: If the range is empty or the extension is unsupported.
@@ -136,15 +183,21 @@ def exportClip(
         raise ValueError("Choose a different export destination to preserve the source. Use Save to replace a managed clip.")
     with TemporaryDirectory(prefix=".mastercut-export-", dir=output.parent) as staging:
         partial = Path(staging) / ("export" + ext)
-        _encode(source, str(partial), ext, startMs, endMs, tracks, progress, metadata)
+        _encode(source, str(partial), ext, startMs, endMs, tracks, progress, metadata, mixAudio)
         partial.replace(output)
     if progress is not None:
         progress(1.0)
 
 
-def _encode(source, dest, ext, startMs, endMs, tracks, progress, metadata):
+def _encode(
+    source: str, dest: str, ext: str, startMs: int, endMs: int,
+    tracks: list[ExportTrack], progress: Optional[Callable[[float], None]],
+    metadata: Optional[dict[str, str]], mixAudio: bool = False,
+) -> None:
+    """Encode video and either separate audio streams or a single mixed stream."""
     isGif = ext == ".gif"
-    with av.open(source) as inp, av.open(dest, "w", format=FORMATS[ext]) as out:
+    options: dict[str, str] = {"movflags": "use_metadata_tags"} if ext in (".mp4", ".mov") else {}
+    with av.open(source) as inp, av.open(dest, "w", format=FORMATS[ext], options=options) as out:
         if metadata:
             out.metadata.update(metadata)
         vin = inp.streams.video[0]
@@ -156,7 +209,12 @@ def _encode(source, dest, ext, startMs, endMs, tracks, progress, metadata):
         vout.pix_fmt = "rgb8" if isGif else "yuv420p"
         if not isGif:
             vout.options = {"crf": "18", "preset": "veryfast"}
-        writers: list[_AudioWriter] = [] if isGif else [_AudioWriter(out, t, startMs, endMs) for t in tracks]
+        writers: list[_AudioWriter] = []
+        if not isGif:
+            if mixAudio and tracks:
+                writers = [_MixWriter(out, tracks, startMs, endMs)]
+            else:
+                writers = [_AudioWriter(out, t, startMs, endMs) for t in tracks]
 
         inp.seek(int(startMs * 1000), backward=True)
         span: float = (endMs - startMs) / 1000
